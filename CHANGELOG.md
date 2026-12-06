@@ -4,8 +4,10 @@
 
 ## 다음 버전 (미배포)
 
-코드 동작 변화는 없습니다.
-
+- 고침: 3900자를 넘는 긴 메시지(텍스트, 타입 1)의 본문을 내려받지 않던 문제. 첨부 검증이 멘션 목록만 인정해 `path` 가 든 첨부를 버렸습니다. 이제 `path` 가 있는 첨부를 그대로 두고 `message.ready` 에서 전체 본문을 받습니다.
+- 고침: `EventEmitter.once()` 로 등록한 핸들러가 한 번만이 아니라 매번 실행되던 문제.
+- 고침: `EventEmitter.removeAllListeners()` 를 인자 없이 부르면 아무것도 지우지 않던 문제.
+- 테스트: 모델(`Message`·`ChatContext`·`User`·`Avatar`·`Room`, 피드·첨부 판별), 유틸(`retry`·ID 변환·`Config`·`EventEmitter`·`Logger`), 데코레이터(`HasRole`·`HelpCommand`·`Throttle`·`AllowedRoom`·스케줄 메타데이터) 단위 테스트 추가 (`test/models.test.ts`, `test/utils.test.ts`, `test/decorators.test.ts`).
 - 문서: 운영 방식(`GOVERNANCE.md`), 로드맵(`ROADMAP.md`), 행동 강령(`CODE_OF_CONDUCT.md`, Contributor Covenant 2.1),
   구조(`docs/ARCHITECTURE.md`), 보안 요구 사항·보증(`docs/SECURITY-ASSURANCE.md`) 추가.
   `CONTRIBUTING.md` 에 DCO 서명·코드 리뷰 기준·코딩 스타일, `SECURITY.md` 에 배포본 검증 방법(서명·출처 증명·재현 빌드) 추가.
