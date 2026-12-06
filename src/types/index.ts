@@ -35,32 +35,6 @@ export interface ProcessingContext {
   options: ProcessingOptions;
 }
 
-// Error types
-export class IrisError extends Error {
-  constructor(
-    message: string,
-    public code?: string,
-    public details?: any
-  ) {
-    super(message);
-    this.name = 'IrisError';
-  }
-}
-
-export class ValidationError extends IrisError {
-  constructor(message: string, details?: any) {
-    super(message, 'VALIDATION_ERROR', details);
-    this.name = 'ValidationError';
-  }
-}
-
-export class ProcessingError extends IrisError {
-  constructor(message: string, details?: any) {
-    super(message, 'PROCESSING_ERROR', details);
-    this.name = 'ProcessingError';
-  }
-}
-
 // Utility types
 export type AsyncFunction<T = any, R = any> = (input: T) => Promise<R>;
 export type SyncFunction<T = any, R = any> = (input: T) => R;
