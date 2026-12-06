@@ -65,29 +65,6 @@ export function registerController(eventType: string, constructor: any) {
 }
 
 /**
- * Helper function to register a batch controller
- */
-export function registerBatchController(eventType: string, constructor: any) {
-  if (!batchControllerRegistry.has(eventType)) {
-    batchControllerRegistry.set(eventType, []);
-  }
-  batchControllerRegistry.get(eventType)!.push(constructor);
-}
-
-/**
- * Helper function to register a bootstrap controller
- */
-export function registerBootstrapController(
-  eventType: string,
-  constructor: any
-) {
-  if (!bootstrapControllerRegistry.has(eventType)) {
-    bootstrapControllerRegistry.set(eventType, []);
-  }
-  bootstrapControllerRegistry.get(eventType)!.push(constructor);
-}
-
-/**
  * Get all registered commands
  */
 export function getRegisteredCommands(): Map<string, any> {

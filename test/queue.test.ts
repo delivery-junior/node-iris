@@ -209,3 +209,38 @@ test('AsyncMessageQueue: 핸들러가 없으면 경고만 남기고 넘어간다
   });
   q.stop();
 });
+
+test('AsyncMessageQueue: 처리 중 로그 기록까지 실패해도 큐는 멈추지 않고 오류를 남긴다', async () => {
+  const logger = quietLogger();
+  // 실패 메시지를 남기는 warn 자체가 예외를 던지는 로거
+  logger.warn = () => {
+    throw new Error('로그 실패');
+  };
+  const q = new AsyncMessageQueue(logger, { maxRetries: 1, retryDelay: 1 });
+  const seen: string[] = [];
+  q.setMessageHandler(async (data) => {
+    seen.push(data.raw.message);
+    if (data.raw.message === 'bad') throw new Error('처리 실패');
+  });
+  q.start();
+  q.enqueue(req('bad'), 'c');
+  q.enqueue(req('good'), 'c');
+  await waitFor(() => seen.includes('good') && logger.errors.length > 0);
+  assert.ok(logger.errors.includes('Message processing failed:'));
+  q.stop();
+});
+
+test('AsyncMessageQueue: 큐 처리 루프가 예외를 던져도 처리되지 않은 거부로 남기지 않는다', async () => {
+  const logger = quietLogger();
+  const q = new AsyncMessageQueue(logger);
+  (q as any).processQueue = async () => {
+    throw new Error('루프 실패');
+  };
+  q.start();
+  q.enqueue(req('x'), 'c');
+  await waitFor(() => logger.errors.length > 0);
+  assert.ok(
+    logger.errors.every((e: string) => e === 'Message queue processing failed:')
+  );
+  q.stop();
+});

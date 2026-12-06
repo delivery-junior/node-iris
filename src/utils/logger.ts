@@ -1,3 +1,7 @@
+/**
+ * winston 기반 로거: 콘솔·파일(logs/) 출력과 채팅·명령·입퇴장 로그 형식
+ */
+
 import { FeedType } from '@/types/models';
 import { stringify } from 'lossless-json';
 import path from 'path';

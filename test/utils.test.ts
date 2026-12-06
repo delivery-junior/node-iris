@@ -348,3 +348,102 @@ test('Logger: 실제 winston 형식 — 순환 참조·BigInt·함수 메타도 
     process.chdir(cwd);
   }
 });
+
+test('retry: 시도 횟수를 0 이하로 주어도 한 번은 실행하고, 실패하면 그 오류를 던진다', async () => {
+  let calls = 0;
+  assert.equal(
+    await retry(async () => {
+      calls++;
+      return 'ok';
+    }, 0),
+    'ok'
+  );
+  assert.equal(calls, 1);
+  // NaN 도 한 번, 소수는 내림 (2.5 → 두 번)
+  let nanCalls = 0;
+  await assert.rejects(
+    retry(
+      async () => {
+        nanCalls++;
+        throw new Error('NaN');
+      },
+      Number.NaN,
+      1
+    )
+  );
+  assert.equal(nanCalls, 1);
+  let fracCalls = 0;
+  await assert.rejects(
+    retry(
+      async () => {
+        fracCalls++;
+        throw new Error('2.5');
+      },
+      2.5,
+      1
+    )
+  );
+  assert.equal(fracCalls, 2);
+  // 이전에는 한 번도 실행하지 않고 undefined 를 던졌음
+  await assert.rejects(
+    retry(async () => {
+      throw new Error('한 번 실패');
+    }, 0),
+    /한 번 실패/
+  );
+});
+
+test('EventEmitter.removeAllListeners: 이벤트를 주면 그 이벤트만 지운다', () => {
+  const emitter = new EventEmitter();
+  emitter.on('a', () => {});
+  emitter.on('b', () => {});
+  emitter.removeAllListeners('a');
+  assert.equal(emitter.listenerCount('a'), 0);
+  assert.equal(emitter.listenerCount('b'), 1);
+  emitter.removeAllListeners();
+  assert.equal(emitter.listenerCount('b'), 0);
+});
+
+test('Logger 형식: 메타데이터 직렬화가 실패하면 표시만 남기고, 채팅([MSG]) 로그는 app.log 형식에서 거른다', async () => {
+  const unserializable = {
+    toJSON() {
+      throw new Error('직렬화 불가');
+    },
+  };
+  const consoleOf = (w: any) => w.transports[0];
+  const appFileOf = (w: any) => w.transports[1];
+
+  for (const w of [
+    (new Logger('형식2', { logLevel: 'debug' }) as any).winstonLogger,
+    winstonLogger,
+  ]) {
+    const written: string[] = [];
+    const transport = consoleOf(w);
+    const originalLog = transport.log;
+    transport.log = (info: any, next: () => void) => {
+      written.push(info[Symbol.for('message')]);
+      next();
+    };
+    try {
+      w.info('메타 오류', { bad: unserializable });
+      await sleep(20);
+      assert.ok(
+        written.some(
+          (l) =>
+            l.includes('메타 오류') && l.includes('[메타데이터 직렬화 오류]')
+        ),
+        written.join('\n')
+      );
+    } finally {
+      transport.log = originalLog;
+    }
+
+    // app.log 쪽 형식: [MSG] 가 든 메시지는 버리고, 나머지는 그대로 통과
+    const format = appFileOf(w).format;
+    assert.equal(
+      format.transform({ level: 'info', message: '[MSG] [방] 사람: 채팅' }),
+      false
+    );
+    assert.ok(format.transform({ level: 'info', message: '일반 로그' }));
+  }
+});

@@ -24,7 +24,7 @@ export class BootstrapController extends BaseController {
   //   try {
   //     // 데이터베이스 초기화 로직
   //     // 예: 스케줄된 메시지들을 DB에서 로드
-  //     const scheduledMessages = await this.loadScheduledMessagesFromDB();
+  //     const scheduledMessages = await myDatabase.loadScheduledMessages(); // 직접 구현
   //
   //     for (const msg of scheduledMessages) {
   //       this.scheduleMessage(
@@ -53,21 +53,4 @@ export class BootstrapController extends BaseController {
   //     this.logger.error('Configuration loading failed:', error);
   //   }
   // }
-
-  /**
-   * 데이터베이스에서 스케줄된 메시지를 로드하는 예제 메서드
-   */
-  private async loadScheduledMessagesFromDB(): Promise<
-    Array<{
-      id: string;
-      roomId: string;
-      message: string;
-      scheduledTime: number;
-      metadata?: any;
-    }>
-  > {
-    // 실제 구현에서는 데이터베이스 연결 및 쿼리 수행
-    // 예시로 빈 배열 반환
-    return [];
-  }
 }
