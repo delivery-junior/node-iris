@@ -9,10 +9,13 @@
 
 - R1. 카카오톡 메시지 내용(다른 사용자가 보낸 텍스트·첨부)을 코드로 실행하거나 셸·파일 경로·SQL 로 쓰지 않는다.
   라이브러리는 이를 데이터로만 다루고 사용자 핸들러에 넘긴다.
-- R2. 메시지에 실려 온 URL 로 임의의 호스트에 요청하지 않는다: 긴 메시지 본문은 `https://dn-m.talk.kakao.com/` 아래만,
-  프로필 이미지는 `http`/`https` 스킴만 내려받는다.
+- R2. 메시지에 실려 온 경로로 임의의 호스트에 요청하지 않는다: 긴 메시지 본문은 `https://dn-m.talk.kakao.com/` 아래만 요청한다(호스트 허용 목록).
+  프로필 이미지(`getImg()`)는 `http`/`https` 스킴만 확인하고 **호스트는 제한하지 않는다** — URL 은 Iris 가 넘겨 준 카카오톡 DB 값이라
+  Iris 를 신뢰한다는 전제(N2)에 기대며, Iris 가 조작되면 내부망 주소로 요청할 수 있는 잔여 SSRF 위험이 있다.
 - R3. 카카오 서버와의 통신(카카오링크)은 HTTPS 이며, 인증서 검증을 끄지 않는다(Node.js 기본값).
-- R4. 한 핸들러의 예외나 처리 안 된 Promise 가 프로세스를 끝내지 않는다(로그 + `error` 이벤트).
+- R4. 컨트롤러 핸들러가 던지거나 반환한 Promise 가 거부한 예외, 그리고 라이브러리 내부(메시지 큐·스케줄러·다중 연결 상태 확인)의
+  Promise 거부는 잡아서 로그와 `error` 이벤트로 바꾸므로 프로세스를 끝내지 않는다. 사용자 코드가 기다리지 않고 따로 만든
+  Promise(detached)의 거부는 라이브러리가 잡을 수 없다(N4).
 - R5. 비밀값을 저장소·배포본·로그에 넣지 않는다: 카카오링크 앱 키는 사용자가 넘기고(보통 `.env`), Iris 인증 토큰·쿠키는 메모리에만 둔다.
 - R6. 배포본은 공개 소스에서 재현 가능하게 빌드되고 출처 증명이 붙는다([SECURITY.md](../SECURITY.md#배포본-검증)).
 
@@ -22,7 +25,7 @@
   같은 기기·사설망·VPN·터널 안에서만 쓰세요. 웹훅 서버(`httpMode`)는 모든 인터페이스에서 듣으므로 방화벽으로 막아야 합니다.
 - N2. Iris 를 신뢰합니다. Iris(또는 Iris 와 같은 망의 공격자)가 보내는 프레임은 카카오톡 이벤트로 처리됩니다.
 - N3. 권한 데코레이터(`@HasRole`, `@AllowedRoom`, `@IsNotBanned`)는 카카오톡이 알려 준 방·사용자 정보에 기반한 **봇 기능 제어**이지, 보안 경계가 아닙니다.
-- N4. 사용자 핸들러 코드의 안전성(받은 텍스트를 어떻게 쓰는지)은 사용자 책임입니다.
+- N4. 사용자 핸들러 코드의 안전성(받은 텍스트를 어떻게 쓰는지, 기다리지 않는 Promise 의 예외 처리)은 사용자 책임입니다.
 - N5. `saveChatLogs` 를 켜거나 debug 로그를 쓰면 `./logs/` 에 대화 내용이 남습니다.
 
 ## 2. 위협 모델
@@ -47,21 +50,22 @@
 - **최소 권한**: CI 워크플로 기본 권한 `contents: read`, 배포·서명 작업만 `id-token: write`. npm 토큰 없음(Trusted Publishing).
   라이브러리는 파일 시스템에 `./logs/` 만 쓴다.
 - **안전한 기본값**: 차단 목록 기본은 빈 목록(아무도 막지 않음, 동작 예측 가능), 자기 메시지 무시 기본 켬, TLS 검증 끄는 옵션 없음.
-- **완전한 중재 / 입력 확인**: URL 은 요청 직전에 호스트·스킴 확인(허용 목록), Iris 주소는 정규식 허용 목록.
+- **완전한 중재 / 입력 확인**: 메시지 유래 URL 은 요청 직전에 확인(긴 메시지는 호스트 허용 목록, 프로필 이미지는 스킴), Iris 주소는 정규식 허용 목록.
 - **메커니즘의 경제성**: 런타임 의존성을 작게 유지(CONTRIBUTING "새 런타임 의존성은 꼭 필요할 때만").
 - **공개 설계**: 소스·CI·보안 문서 모두 공개, 비밀에 기대는 보안 없음.
-- **실패 격리**: 핸들러 예외를 잡아 `error` 이벤트로, 스케줄 작업 겹침 방지, 큐 길이·처리 시간 제한.
+- **실패 격리**: 핸들러가 던지거나 반환한 Promise 의 예외를 잡아 `error` 이벤트로(R4), 스케줄 작업 겹침 방지, 큐 길이·처리 시간 제한.
 
 ## 5. 흔한 취약점과 대응
 
 | 약점 (CWE) | 대응 |
 |---|---|
 | ReDoS (CWE-1333) | CodeQL `js/polynomial-redos` 지적을 고침(`trimTrailingSlashes`, 1.8.2). CodeQL 이 PR 마다 검사 |
-| SSRF (CWE-918) | 메시지 유래 URL 은 호스트·스킴 허용 목록(R2). 속성 테스트 `longMessageUrl` |
+| SSRF (CWE-918) | 긴 메시지 URL 은 호스트 허용 목록(R2, 속성 테스트 `longMessageUrl`). 프로필 이미지는 스킴만 확인 — Iris 신뢰 전제의 잔여 위험(R2) |
 | 경로 조작 (CWE-22) | 메시지 내용으로 파일 경로를 만들지 않음. 로그 경로는 고정 |
+| SQL 주입 (CWE-89) | 라이브러리가 Iris `/query` 로 보내는 조회는 모두 고정 SQL + 바인드 인자(`?`). 사용자가 `api.query()` 에 넘기는 SQL 은 사용자 책임 |
 | 명령·코드 주입 (CWE-78/94) | `eval`·`new Function`·`child_process` 를 쓰지 않음 |
 | 정수 정밀도 손실 | 64비트 ID 를 `lossless-json` 으로 파싱(속성 테스트) |
-| 처리 안 된 예외로 인한 DoS (CWE-248) | Promise 예외 로그 처리(1.8.2), 핸들러 예외 격리 |
+| 처리 안 된 예외로 인한 DoS (CWE-248) | 라이브러리 내부 Promise 예외 로그 처리(1.8.2), 핸들러 예외 격리(R4). 사용자 코드의 detached Promise 는 제외 |
 | 비밀 노출 (CWE-798/532) | 저장소에 비밀 없음(GitHub secret scanning·push protection), 토큰은 메모리에만 |
 | 취약한 의존성 (CWE-1395) | Dependabot(주간)·npm audit·Scorecard, SECURITY.md 의 수정 기한 |
 
@@ -75,7 +79,7 @@
 ---
 
 **English summary**: Security requirements (R1–R6: message content is never executed; message-derived URLs are
-host/scheme allow-listed; HTTPS with default certificate verification to Kakao; handler failures are isolated;
+checked (long-message URLs host-allow-listed; profile images scheme-only, a documented residual SSRF risk that relies on trusting Iris); HTTPS with default certificate verification to Kakao; exceptions thrown/rejected by handlers and library-internal promises are isolated (detached user promises are not);
 no secrets in repo/logs; reproducible, provenance-attested releases) and explicit non-goals (N1–N5: the Iris API and
 webhook are unauthenticated plain HTTP and must stay on a private network; Iris is trusted; role decorators are not a
 security boundary). Sections 2–5 give the threat model, trust boundaries, how secure design principles are applied,
