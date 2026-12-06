@@ -76,6 +76,26 @@ function healthy(port: number): Promise<boolean> {
   });
 }
 
+/** promise 가 ms 안에 끝나지 않으면 실패 (회귀로 run() 이 끝나지 않아도 테스트가 멈추지 않게) */
+async function within<T>(
+  promise: Promise<T>,
+  ms: number,
+  label: string
+): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`${label} 가 ${ms}ms 안에 끝나지 않음`)),
+      ms
+    );
+  });
+  try {
+    return await Promise.race([promise, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function hookFrame(message: string) {
   return {
     room: 'Room',
@@ -200,10 +220,15 @@ test('Bot httpMode: 봇 정보를 받는 중에 stop() 하면 웹훅 서버를 �
       await original();
       bot.stop();
     };
-    await bot.run(); // 끝나지 않는 keepAlive 대신 바로 돌아와야 함
-    const started = await healthy(webhookPort);
-    assert.equal(started, false, `multiConnection=${multiConnection}`);
-    await iris.close();
+    try {
+      // 끝나지 않는 keepAlive 대신 바로 돌아와야 함
+      await within(bot.run(), 3000, 'run()');
+      const started = await healthy(webhookPort);
+      assert.equal(started, false, `multiConnection=${multiConnection}`);
+    } finally {
+      bot.stop();
+      await iris.close();
+    }
   }
 });
 
@@ -244,9 +269,18 @@ test('Bot 다중 연결: 연결하는 중에 stop() 하면 run() 이 바로 끝�
     await original();
     bot.stop();
   };
-  await bot.run(); // 끝나지 않는 Promise 대신 돌아와야 함
-  assert.equal((bot as any).statsTimer, undefined, '통계 타이머를 만들지 않음');
-  await iris.close();
+  try {
+    // 끝나지 않는 Promise 대신 돌아와야 함
+    await within(bot.run(), 3000, 'run()');
+    assert.equal(
+      (bot as any).statsTimer,
+      undefined,
+      '통계 타이머를 만들지 않음'
+    );
+  } finally {
+    bot.stop();
+    await iris.close();
+  }
 });
 
 test('Bot: 부트스트랩 실행이 실패해도 시작은 계속한다', async () => {

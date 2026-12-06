@@ -104,7 +104,7 @@ test('rawDataToString / parseIrisFrame: 문자열은 그대로, 객체가 아닌
 // ---------------------------------------------------------------------------
 
 test('ConnectionManager: 연결 시도 중에 close() 하면 재시도하지 않고 끝난다', async () => {
-  const server = await silentServer();
+  const server = track(await silentServer());
   const logger = quietLogger();
   const cm = track(
     new ConnectionManager(
@@ -250,7 +250,7 @@ test('MultiConnectionManager: 같은 연결의 재연결 루프는 하나만 돈
 });
 
 test('MultiConnectionManager: 연결 시도 중에 close() 하면 그 연결의 루프가 끝난다', async () => {
-  const server = await silentServer();
+  const server = track(await silentServer());
   const logger = quietLogger();
   const mcm = track(
     new MultiConnectionManager(logger, {
@@ -274,7 +274,7 @@ test('MultiConnectionManager: 연결 시도 중에 close() 하면 그 연결의 
 });
 
 test('MultiConnectionManager: 업그레이드 응답이 없으면 제한 시간 뒤 실패로 보고, 재시도 전까지 error 로 집계한다', async () => {
-  const server = await silentServer();
+  const server = track(await silentServer());
   const logger = quietLogger();
   const mcm = track(
     new MultiConnectionManager(logger, {

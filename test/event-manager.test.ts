@@ -148,6 +148,50 @@ test('isRoomAllowed: 메서드 속성 → 메타데이터 맵 → __decoratorMet
   assert.equal(check(plain, bare, 'any'), true);
 });
 
+test('isRoomAllowed: 여러 곳에 방 제한이 있으면 앞선 방법(메서드 속성)이 이긴다', () => {
+  const { em } = setup();
+  const check = (controller: any, method: Function, roomId: string) =>
+    (em as any).isRoomAllowed(controller, method, roomId) as boolean;
+
+  class Restricted {
+    static __allowedRooms = ['class'];
+  }
+  const restricted = new Restricted();
+  const all = Object.assign(function all() {}, {
+    __allowedRooms: ['direct'],
+    __decoratorMetadata: { allowedRooms: ['prop'] },
+  });
+  decoratorMetadata.set(all, {
+    commands: [],
+    hasDecorators: true,
+    allowedRooms: ['map'],
+  });
+  assert.equal(check(restricted, all, 'direct'), true);
+  for (const other of ['map', 'prop', 'class']) {
+    assert.equal(check(restricted, all, other), false, other);
+  }
+
+  // 메서드 속성이 없으면 메타데이터 맵이 속성·클래스보다 먼저
+  const noDirect = Object.assign(function noDirect() {}, {
+    __decoratorMetadata: { allowedRooms: ['prop'] },
+  });
+  decoratorMetadata.set(noDirect, {
+    commands: [],
+    hasDecorators: true,
+    allowedRooms: ['map'],
+  });
+  assert.equal(check(restricted, noDirect, 'map'), true);
+  assert.equal(check(restricted, noDirect, 'prop'), false);
+  assert.equal(check(restricted, noDirect, 'class'), false);
+
+  // 맵에도 없으면 __decoratorMetadata 가 클래스보다 먼저
+  const propOnly = Object.assign(function propOnly() {}, {
+    __decoratorMetadata: { allowedRooms: ['prop'] },
+  });
+  assert.equal(check(restricted, propOnly, 'prop'), true);
+  assert.equal(check(restricted, propOnly, 'class'), false);
+});
+
 test('registerControllerMethods: 등록되지 않은 컨트롤러는 클래스 이름으로 이벤트 종류를 짐작하고, 모르면 경고한다', async () => {
   const { em, emitter, messages } = setup();
 

@@ -157,12 +157,9 @@ export class AsyncMessageQueue {
   private async processQueue(): Promise<void> {
     if (!this.isRunning) return;
 
-    while (
-      this.queue.length > 0 &&
-      this.processing.size < this.options.maxConcurrent
-    ) {
-      // 반복 조건에서 큐가 비어 있지 않음을 확인했으므로 항상 메시지가 있음
-      const message = this.queue.shift()!;
+    while (this.processing.size < this.options.maxConcurrent) {
+      const message = this.queue.shift();
+      if (!message) break; // 큐가 비었음
 
       this.processing.add(message.id);
 
