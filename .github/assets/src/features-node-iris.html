@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>node-iris features</title>
+<link rel="stylesheet" href="brand.css">
+<style>html,body{width:1280px;height:220px}
+.strip{width:1280px;height:220px;display:grid;grid-template-columns:repeat(4,1fr);border-top:14px solid var(--ink)}
+.cell{padding:30px 32px;border-right:2px solid var(--rule);display:flex;flex-direction:column;gap:12px}
+.cell:last-child{border-right:0}
+.num{display:flex;align-items:center;gap:10px;font-family:"JetBrains Mono","Pretendard",monospace;font-size:17px;letter-spacing:3px;color:var(--muted)}
+.h{font-size:30px;font-weight:700;letter-spacing:-0.8px}
+.p{font-size:19px;font-weight:500;color:var(--muted);line-height:1.45}
+.p code{font-family:"JetBrains Mono","Pretendard",monospace;font-size:17px;color:var(--ink)}
+</style>
+</head><body>
+<!-- 1280×220 · README 기능 띠 -->
+<div class="card strip">
+  <div class="cell"><div class="num"><span class="dot"></span>01 COMMANDS</div><div class="h">데코레이터 명령어</div><div class="p"><code>@BotCommand</code> · <code>@HasRole</code><br><code>@Throttle</code> · 자동 도움말</div></div>
+  <div class="cell"><div class="num"><span class="dot"></span>02 SCHEDULE</div><div class="h">배치 · 스케줄</div><div class="p">시작 작업 · 주기 작업<br>cron · 예약 메시지</div></div>
+  <div class="cell"><div class="num"><span class="dot"></span>03 CONNECT</div><div class="h">다중 연결</div><div class="p">여러 Iris 동시 연결<br>메시지 큐 · 자동 재연결</div></div>
+  <div class="cell"><div class="num"><span class="dot"></span>04 REPLY</div><div class="h">답장 · 카카오링크</div><div class="p">텍스트 · 이미지 · 파일<br>스레드 답장 · 카카오링크</div></div>
+</div>
+</body></html>

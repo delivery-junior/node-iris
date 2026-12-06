@@ -1,9 +1,19 @@
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/delivery-junior/node-iris/main/.github/assets/og-node-iris.png" alt="node-iris — 카카오톡 봇을 TypeScript 로" width="100%">
+
 # node-iris
+
+**카카오톡 봇을 TypeScript 로** — Iris 브리지 위에서 컨트롤러·데코레이터·스케줄러로
 
 [![npm](https://img.shields.io/npm/v/@delivery-junior/node-iris.svg)](https://www.npmjs.com/package/@delivery-junior/node-iris)
 [![CI](https://github.com/delivery-junior/node-iris/actions/workflows/ci.yml/badge.svg)](https://github.com/delivery-junior/node-iris/actions/workflows/ci.yml)
 [![license](https://img.shields.io/github/license/delivery-junior/node-iris)](./LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/delivery-junior/node-iris/badge)](https://scorecard.dev/viewer/?uri=github.com/delivery-junior/node-iris)
+
+[시작하기](./docs/getting-started.md) · [문서](#문서) · [예제](./docs/examples.md) · [프로젝트 생성기](https://github.com/delivery-junior/create-node-iris-app) · [npm](https://www.npmjs.com/package/@delivery-junior/node-iris) · [변경 내역](./CHANGELOG.md)
+
+</div>
 
 > **English** — `node-iris` is a Node.js / TypeScript framework for building KakaoTalk bots on top of
 > [Iris](https://github.com/dolidolih/Iris), an Android-side bridge that exposes KakaoTalk events over
@@ -27,6 +37,8 @@ TypeScript 로 옮기고, 컨트롤러·데코레이터·스케줄러·다중 �
 - 시작 작업·주기 작업·cron·예약 메시지
 - 여러 Iris(여러 기기) 동시 연결, 메시지 큐, 자동 재연결
 - 큰 정수 ID(64비트)를 잃지 않는 JSON 처리, Iris HTTP API 전체 래퍼(`IrisAPI`)
+
+<p align="center"><img src="https://raw.githubusercontent.com/delivery-junior/node-iris/main/.github/assets/features-node-iris.png" alt="데코레이터 명령어 · 배치·스케줄 · 다중 연결 · 답장·카카오링크" width="100%"></p>
 
 ## 목차
 

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>node-iris banner</title>
+<link rel="stylesheet" href="brand.css">
+<style>html,body{width:1280px;height:640px}.card{width:1280px;height:640px}</style>
+</head><body>
+<!-- 1280×640 · README 배너 겸 GitHub Social preview -->
+<div class="card">
+  <div class="bar"></div>
+  <div class="body">
+    <div class="row">
+      <div class="kicker">DELIVERY JUNIOR · OPEN SOURCE</div>
+      <div class="tag"><span class="dot"></span><span class="mono" style="font-size:21px">npm i @delivery-junior/node-iris</span></div>
+    </div>
+    <div class="row" style="align-items:center;gap:48px">
+      <div style="display:flex;flex-direction:column">
+        <div class="title" style="font-size:112px">node-iris</div>
+        <div class="accent-line" style="margin:26px 0 24px"></div>
+        <div class="lead" style="font-size:42px">카카오톡 봇을 TypeScript 로</div>
+        <div class="sub" style="font-size:24px;margin-top:12px">Iris 브리지 위에서 컨트롤러 · 데코레이터 · 스케줄러로<br>명령어 봇을 짧고 단단하게.</div>
+      </div>
+      <div class="code" style="width:470px;flex-shrink:0"><span class="d">@MessageController</span>
+<span class="d">@Prefix</span>(<span class="s">'!'</span>)
+<span class="k">class</span> Hello <span class="k">extends</span> BaseController {
+  <span class="d">@BotCommand</span>(<span class="s">'안녕'</span>, <span class="s">'인사하기'</span>)
+  <span class="k">async</span> hello(ctx: ChatContext) {
+    <span class="k">await</span> ctx.reply(<span class="s">'안녕하세요!'</span>);
+  }
+}</div>
+    </div>
+    <div class="foot">
+      <div class="foot-left"><svg class="mark" width="40" height="40" viewBox="0 0 28 28" fill="none"><rect width="28" height="28" fill="#1a1815"/><path d="M7 20V8h6.5a6 6 0 0 1 0 12H7Z" stroke="#f6f3ee" stroke-width="2.2"/><circle cx="21" cy="20" r="2.4" fill="#e8500f"/></svg><span>딜리버리 막내 오픈소스</span></div>
+      <div class="foot-right">github.com/delivery-junior/node-iris</div>
+    </div>
+  </div>
+</div>
+</body></html>
