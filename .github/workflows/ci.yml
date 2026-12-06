@@ -43,6 +43,7 @@ jobs:
       - name: Coverage
         if: matrix.node == 24
         run: |
+          set -o pipefail
           pnpm run coverage | tee coverage.txt
           {
             echo '### Test coverage (Node built-in, dist/)'
