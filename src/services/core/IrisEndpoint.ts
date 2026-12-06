@@ -128,12 +128,11 @@ export function createPinnedAgent(
       rejectUnauthorized: false,
     });
 
-    // 성공이든 실패든 한 번만 불림: 여기서 세 리스너를 모두 떼어 냄
+    // 성공이든 실패든 한 번만 불림: 여기서 리스너와 제한 시간 타이머를 모두 없앰
     const settle = (error: Error | null) => {
+      clearTimeout(deadline);
       socket.removeListener('error', fail);
-      socket.removeListener('timeout', onTimeout);
       socket.removeListener('secureConnect', onSecureConnect);
-      socket.setTimeout(0);
       if (error) {
         socket.destroy();
         done(error);
@@ -144,13 +143,14 @@ export function createPinnedAgent(
     const fail = (error: Error) => {
       settle(error);
     };
-    const onTimeout = () => {
+    // 접속 시작부터 잰 절대 제한 시간 (조금씩 응답하며 끄는 서버에도 늘어나지 않음)
+    const deadline = setTimeout(() => {
       fail(
         new Error(
           `Iris TLS handshake timed out after ${handshakeTimeoutMs}ms (${host}:${options.port})`
         )
       );
-    };
+    }, handshakeTimeoutMs);
     const onSecureConnect = () => {
       const actual = socket.getPeerCertificate().fingerprint256;
       if (actual !== expected) {
@@ -166,9 +166,7 @@ export function createPinnedAgent(
     };
 
     socket.once('error', fail);
-    socket.once('timeout', onTimeout);
     socket.once('secureConnect', onSecureConnect);
-    socket.setTimeout(handshakeTimeoutMs);
     return undefined;
   };
 

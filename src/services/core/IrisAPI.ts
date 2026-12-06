@@ -561,8 +561,9 @@ export class IrisAPI implements IIrisAPI {
 
   /**
    * Iris-EX 서버 정보 (`GET /ex/info`: 버전, 인증·TLS 상태, 실시간 감지 방식).
-   * upstream Iris 처럼 이 엔드포인트가 없는 서버(404, 토큰 없이 받은 401, JSON 이 아니거나 다른 모양의 응답)면 null.
-   * 토큰을 보냈는데 거절되면(401) 예외를 던집니다.
+   * 이 엔드포인트가 없는 서버(upstream Iris)면 null: 404, 토큰 없이 받은 401,
+   * 또는 2xx 인데 `/ex/info` 모양(`name` 이 있는 객체)이 아닌 응답.
+   * 그 밖의 오류(보낸 토큰이 거절된 401, 다른 4xx·5xx, 연결 실패)는 예외로 던집니다.
    */
   async getServerInfo(): Promise<IrisServerInfo | null> {
     try {
@@ -575,15 +576,16 @@ export class IrisAPI implements IIrisAPI {
         ? (data as IrisServerInfo)
         : null;
     } catch (error) {
-      // 연결 실패, 서버 오류(5xx), 보낸 토큰이 거절된 경우(401)는 그대로 던짐
-      if (
-        !(error instanceof IrisApiError) ||
-        error.status >= 500 ||
-        (error.status === 401 && this.hasToken)
-      ) {
-        throw error;
+      if (error instanceof IrisApiError) {
+        const { status } = error;
+        const notIrisEx =
+          status === 404 ||
+          (status === 401 && !this.hasToken) ||
+          // 2xx 인데 JSON 이 아님
+          (status >= 200 && status < 300);
+        if (notIrisEx) return null;
       }
-      return null;
+      throw error;
     }
   }
 

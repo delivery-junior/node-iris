@@ -461,6 +461,11 @@ test('createPinnedAgent: 연결 실패와 핸드셰이크 무응답을 오류로
       })
   );
   const port = (silent.address() as AddressInfo).port;
+  // 제한 시간은 접속 시작부터 잰 절대 시간: 서버가 조금씩 응답해도 늘어나지 않음
+  const drip = setInterval(() => {
+    for (const socket of sockets) socket.write(Buffer.from([0x16]));
+  }, 30);
+  disposers.push(() => clearInterval(drip));
   const slow = createPinnedAgent(WRONG_PIN, 80);
   disposers.push(() => slow.destroy());
   await assert.rejects(
@@ -564,7 +569,15 @@ test('getServerInfo: Iris-EX 면 /ex/info 를 돌려주고, upstream Iris 면 nu
   upstream.routes.set('GET /ex/info', () => ({ body: { success: true } }));
   assert.equal(await api.getServerInfo(), null);
 
-  // 서버 오류·연결 실패는 그대로 던짐
+  // 그 밖의 4xx, 서버 오류, 연결 실패는 그대로 던짐
+  upstream.routes.set('GET /ex/info', () => ({
+    status: 403,
+    body: { status: false, message: 'forbidden' },
+  }));
+  await assert.rejects(api.getServerInfo(), (error: any) => {
+    assert.equal(error.status, 403);
+    return true;
+  });
   upstream.routes.set('GET /ex/info', () => ({
     status: 500,
     body: { status: false, message: 'boom' },

@@ -200,7 +200,7 @@ new IrisAPI(endpoint: string, options?: IrisAPIOptions) // endpoint 예: 'http:/
 | `getInfo()` / `getConfig()` | Iris 설정 (`IrisServerConfig`) |
 | `getAot()` | 봇 계정 토큰 정보 |
 | `getProcessStatus()` | Iris 데몬 상태 |
-| `getServerInfo()` | `IrisServerInfo \| null` Iris-EX 의 `/ex/info`. 없는 서버(404, 토큰 없이 받은 401, 다른 모양의 응답)면 `null`, 보낸 토큰이 거절되면 예외 |
+| `getServerInfo()` | `IrisServerInfo \| null` Iris-EX 의 `/ex/info`. 없는 서버(404, 토큰 없이 받은 401, 2xx 인데 다른 모양의 응답)면 `null`, 그 밖의 오류(보낸 토큰이 거절된 401 포함)는 예외 |
 
 ### 관리 (주의)
 
