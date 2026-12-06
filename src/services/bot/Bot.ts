@@ -90,6 +90,11 @@ export class Bot {
   private messageProcessor!: MessageProcessor;
   private batchScheduler!: BatchScheduler;
   private messageQueue?: AsyncMessageQueue;
+  private statsTimer?: NodeJS.Timeout;
+  private running = false;
+  /** run() 마다 늘고 stop() 에서도 늘어남. 시작 중에 stop() 되면 남은 시작 작업을 건너뜀 */
+  private runGeneration = 0;
+  private scheduledMessageListenerAdded = false;
 
   // Configuration
   private httpMode: boolean;
@@ -441,6 +446,10 @@ export class Bot {
    * Start the bot and connect to Iris server
    */
   async run(): Promise<void> {
+    const generation = ++this.runGeneration;
+    // 시작 중(await 사이)에 stop() 이 불렸는지
+    const stoppedDuringStartup = () => generation !== this.runGeneration;
+
     // Run bootstrap handlers first
     try {
       this.logger.info('Running bootstrap handlers...');
@@ -448,6 +457,7 @@ export class Bot {
     } catch (error) {
       this.logger.error('Bootstrap error:', error);
     }
+    if (stoppedDuringStartup()) return;
 
     // Start batch scheduler
     this.batchScheduler.start();
@@ -460,21 +470,28 @@ export class Bot {
     }
 
     // Set up scheduled message handler
-    this.batchScheduler.onScheduledMessage(
-      async (scheduledMessage: ScheduledMessage) => {
-        try {
-          await this.api.reply(
-            scheduledMessage.roomId,
-            scheduledMessage.message
-          );
-          this.logger.info(
-            `Sent scheduled message to room ${scheduledMessage.roomId}: ${scheduledMessage.message}`
-          );
-        } catch (error) {
-          this.logger.error('Failed to send scheduled message:', error);
+    // 스케줄러는 프로세스에 하나뿐이므로 리스너는 봇마다 한 번만 등록하고,
+    // stop() 한 봇은 보내지 않습니다 (다시 run() 해도 예약 메시지가 두 번 가지 않게).
+    this.running = true;
+    if (!this.scheduledMessageListenerAdded) {
+      this.scheduledMessageListenerAdded = true;
+      this.batchScheduler.onScheduledMessage(
+        async (scheduledMessage: ScheduledMessage) => {
+          if (!this.running) return;
+          try {
+            await this.api.reply(
+              scheduledMessage.roomId,
+              scheduledMessage.message
+            );
+            this.logger.info(
+              `Sent scheduled message to room ${scheduledMessage.roomId}: ${scheduledMessage.message}`
+            );
+          } catch (error) {
+            this.logger.error('Failed to send scheduled message:', error);
+          }
         }
-      }
-    );
+      );
+    }
 
     // HTTP 웹훅 모드인 경우
     if (this.httpMode) {
@@ -494,6 +511,7 @@ export class Bot {
           this.messageProcessor.setBotId(botId);
         }
       }
+      if (stoppedDuringStartup()) return;
 
       // Start webhook server
       this.webhookManager.start();
@@ -508,6 +526,7 @@ export class Bot {
 
       // 모든 연결 시작 (첫 연결 시도가 끝나면 돌아옴, 재연결은 계속 유지됨)
       await this.multiConnectionManager.connectAll();
+      if (stoppedDuringStartup()) return;
 
       // 연결 상태 주기적 로깅
       this.logConnectionStats();
@@ -527,7 +546,8 @@ export class Bot {
    * 연결 상태 주기적 로깅
    */
   private logConnectionStats(): void {
-    setInterval(() => {
+    if (this.statsTimer) clearInterval(this.statsTimer);
+    this.statsTimer = setInterval(() => {
       if (this.multiConnectionManager) {
         const stats = this.multiConnectionManager.getStats();
         this.logger.debug('Connection stats', stats);
@@ -589,8 +609,17 @@ export class Bot {
    * Stop the bot
    */
   stop(): void {
+    this.running = false;
+    this.runGeneration++;
+
     // Stop batch scheduler
     this.batchScheduler.stop();
+
+    // 연결 통계 로깅 타이머 (다중 연결 모드)
+    if (this.statsTimer) {
+      clearInterval(this.statsTimer);
+      this.statsTimer = undefined;
+    }
 
     // Stop message queue
     if (this.messageQueue) {
