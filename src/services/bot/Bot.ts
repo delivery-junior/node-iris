@@ -70,9 +70,13 @@ export interface BotOptions {
   bannedUsers?: Array<string | number | bigint>;
 }
 
+// 전역 로그 레벨 (Bot.getGlobalLogLevel). 정적 필드 초기화 코드는 컴파일하면 클래스 뒤에 붙어서
+// Node 커버리지가 소스 맵으로 줄을 옮길 때 클래스 본문을 실행 범위 밖으로 세므로 모듈 변수로 둡니다.
+let globalLogLevel: 'error' | 'warn' | 'info' | 'debug' = 'info';
+
 export class Bot {
-  private static instance: Bot | null = null;
-  private static globalLogLevel: 'error' | 'warn' | 'info' | 'debug' = 'info';
+  /** 마지막으로 만든 봇. 초기값을 두지 않으며(위 주석 참고) 없으면 undefined 또는 null */
+  private static instance?: Bot | null;
 
   // Core components
   private logger: Logger;
@@ -106,14 +110,14 @@ export class Bot {
    * Get global log level for debugging
    */
   static getGlobalLogLevel(): 'error' | 'warn' | 'info' | 'debug' {
-    return Bot.globalLogLevel;
+    return globalLogLevel;
   }
 
   /**
    * Create a logger with the global log level
    */
   static createLogger(name: string): Logger {
-    return new Logger(name, { logLevel: Bot.globalLogLevel });
+    return new Logger(name, { logLevel: globalLogLevel });
   }
 
   constructor(name: string, irisUrl: string, options: BotOptions = {}) {
@@ -131,18 +135,18 @@ export class Bot {
     process.setMaxListeners(20);
 
     // 전역 로그 레벨 설정
-    Bot.globalLogLevel = options.logLevel || 'info';
+    globalLogLevel = options.logLevel || 'info';
     this.logger = new Logger('Bot', {
       saveChatLogs: options.saveChatLogs,
-      logLevel: Bot.globalLogLevel,
+      logLevel: globalLogLevel,
     });
     this.bootstrapLogger = new Logger('Bootstrap', {
-      logLevel: Bot.globalLogLevel,
+      logLevel: globalLogLevel,
     });
 
     // Set global debug logger for decorators
     const debugLogger = new Logger('DecoratorMetadata', {
-      logLevel: Bot.globalLogLevel,
+      logLevel: globalLogLevel,
     });
     setGlobalDebugLogger(debugLogger);
 
@@ -364,7 +368,7 @@ export class Bot {
    * Get the current Bot instance
    */
   static getInstance(): Bot | null {
-    return Bot.instance;
+    return Bot.instance ?? null;
   }
 
   /**

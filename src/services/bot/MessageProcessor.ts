@@ -1,3 +1,7 @@
+/**
+ * Iris 에서 받은 요청을 ChatContext 로 바꿔 이벤트(chat·message·new_member 등)로 나눠 보냄
+ */
+
 import { IrisAPI } from '@/services/core/IrisAPI';
 import { IrisRequest } from '@/types/models/base';
 import { ChatContext } from '@/types/models/classes';

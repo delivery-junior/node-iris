@@ -34,9 +34,11 @@ export interface BootstrapHandler {
   priority: number;
 }
 
-export class BatchScheduler {
-  private static instance: BatchScheduler | null = null;
+// 프로세스에 하나뿐인 스케줄러 (BatchScheduler.getInstance).
+// 클래스 정적 필드 대신 모듈 변수로 둡니다 (Bot.ts 의 같은 주석 참고).
+let instance: BatchScheduler | null = null;
 
+export class BatchScheduler {
   private scheduleTasks = new Map<string, ScheduleTask>();
   private scheduledMessages = new Map<string, ScheduledMessage>();
   private bootstrapHandlers: BootstrapHandler[] = [];
@@ -51,10 +53,10 @@ export class BatchScheduler {
   }
 
   static getInstance(): BatchScheduler {
-    if (!BatchScheduler.instance) {
-      BatchScheduler.instance = new BatchScheduler();
+    if (!instance) {
+      instance = new BatchScheduler();
     }
-    return BatchScheduler.instance;
+    return instance;
   }
 
   /**

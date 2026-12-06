@@ -1,3 +1,7 @@
+/**
+ * 단일 Iris WebSocket 연결: 연결·재연결(지수 백오프)·하트비트(ping)와 받은 프레임을 IrisRequest 로 바꾸기
+ */
+
 import WebSocket = require('ws');
 import { IrisAPI } from '@/services/core/IrisAPI';
 import { IrisRequest } from '@/types/models/base';

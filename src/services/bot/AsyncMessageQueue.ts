@@ -1,3 +1,7 @@
+/**
+ * 비동기 메시지 큐: 받은 메시지를 우선순위대로 쌓아 두고 정해진 개수만큼 동시에 처리 (재시도·제한 시간)
+ */
+
 import { IrisRequest } from '@/types/models/base';
 import { Logger } from '@/utils/logger';
 
