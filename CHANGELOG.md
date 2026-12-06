@@ -4,6 +4,7 @@
 
 ## 다음 버전 (미배포)
 
+- 문서: `GOVERNANCE.md`·`CONTRIBUTING.md` 를 실제 운영에 맞춤 — 두 번째 메인테이너 계정(@delivery-jr-automate, 승인은 AI 자동 검토로 표시)을 역할 표에 넣고, `main` 보호 규칙(코드 오너 승인 1건, 마지막 push 뒤 승인, 스레드 해결, 필수 검사, 관리자도 우회 없음)을 적었습니다. `ROADMAP.md` 커버리지 항목(80% 기준 달성 → 유지), `docs/SECURITY-ASSURANCE.md` 의존성 감시 설명(npm audit → Dependabot 알림·보안 업데이트, Scorecard, CodeQL)을 고쳤습니다.
 - 고침: 3900자를 넘는 긴 메시지(텍스트, 타입 1)의 본문을 내려받지 않던 문제. 첨부 검증이 멘션 목록만 인정해 `path` 가 든 첨부를 버렸습니다. 이제 `path` 가 있는 첨부를 그대로 두고 `message.ready` 에서 전체 본문을 받습니다.
 - 고침: `EventEmitter.once()` 로 등록한 핸들러가 한 번만이 아니라 매번 실행되던 문제.
 - 고침: `EventEmitter.removeAllListeners()` 를 인자 없이 부르면 아무것도 지우지 않던 문제.
@@ -14,6 +15,7 @@
 - 테스트: 연결·재연결·연결 확인(ping)·다중 연결·메시지 큐·웹훅·이벤트 전달 단위 테스트 추가 (`test/connection.test.ts`, `queue.test.ts`, `webhook.test.ts`, `bot.test.ts`, `events.test.ts`). 127.0.0.1 의 가짜 Iris 서버(`test/fake-iris.ts`, HTTP + WebSocket)를 쓰며 외부 네트워크에는 연결하지 않습니다.
 - 고침: `retry(fn, maxAttempts)` 에 0 이하나 `NaN` 을 주면 `fn` 을 한 번도 실행하지 않고 `undefined` 를 던지던 문제. 이제 최소 한 번 실행하고 실패하면 그 오류를 던집니다 (소수는 내림, 마지막 실패 뒤 불필요하게 기다리지 않음).
 - 테스트: `IrisAPI`·`IrisLink`·모델(`Message`·`ChatContext`·`User`·피드 판별)·`BatchScheduler`(cron 작업 겹침 방지, tick 실패)·`Logger` 형식의 드문 경로 테스트, 패키지 진입점이 내보내는 이름이 모두 값을 갖는지 확인하는 테스트 추가 (`test/iris-api-edge.test.ts`, `iris-link-edge.test.ts`, `models-edge.test.ts`). 어디서도 쓰지 않고 패키지에서 내보내지도 않던 `IrisError`·`ValidationError`·`ProcessingError` 클래스(`src/types/index.ts`)를 지웠습니다. `node-cron` 은 이름으로 가져옵니다(`createTask`, 동작 변화 없음).
+- 테스트: `EventManager`(방 제한 판단 순서, 이벤트 처리 중 예외), `Bot` 실행 모드(웹훅 + 다중 연결, 시작 중 `stop()`, 연결 통계 타이머), 연결 관리자의 드문 경로(연결 중 `close()`, 늦게 온 봇 정보, ping·terminate 실패), 메시지 종류 데코레이터·`@AllowOwnMessage`·`HelpCommand` 세부 동작 테스트 추가 (`test/event-manager.test.ts`, `bot-modes.test.ts`, `connection-edge.test.ts`, `decorators-edge.test.ts`). 호출되지 않던 내부 코드(`decorators/core/base.ts` 의 `registerBatchController`·`registerBootstrapController`, `BootstrapController` 의 비공개 예시 메서드)를 지우고, 메시지 큐의 처리 반복문은 "꺼낸 메시지가 없으면 멈춤" 한 가지 조건으로 정리했습니다 (공개 API·동작 변화 없음).
 - 개발: 커버리지를 `src/`(소스 맵) 기준으로 재고 `lcov.info` 를 만들어 Codecov 에 올립니다(OIDC, 토큰 없음). 줄 커버리지 80% 미만이면 CI 가 실패합니다(`--test-coverage-lines=80`). 모든 모듈을 불러오는 테스트(`test/all-modules.test.ts`)로 테스트가 닿지 않은 파일도 계산에 넣습니다. 줄 커버리지 50.8% → 95% 대.
 - 문서: README 에 CodeQL·Codecov·Node 버전·TypeScript 타입·npm provenance 배지. `GOVERNANCE.md` 연속성 절에 두 번째 메인테이너 계정(@delivery-jr-automate) 권한을 적었습니다.
 - 문서: 운영 방식(`GOVERNANCE.md`), 로드맵(`ROADMAP.md`), 행동 강령(`CODE_OF_CONDUCT.md`, Contributor Covenant 2.1),

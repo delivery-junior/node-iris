@@ -157,12 +157,9 @@ export class AsyncMessageQueue {
   private async processQueue(): Promise<void> {
     if (!this.isRunning) return;
 
-    while (
-      this.queue.length > 0 &&
-      this.processing.size < this.options.maxConcurrent
-    ) {
+    while (this.processing.size < this.options.maxConcurrent) {
       const message = this.queue.shift();
-      if (!message) continue;
+      if (!message) break; // 큐가 비었음
 
       this.processing.add(message.id);
 
