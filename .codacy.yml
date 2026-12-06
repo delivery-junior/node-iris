@@ -1,0 +1,9 @@
+# Codacy 설정. 분석은 전부 켜 두고, 아래 경로만 특정 도구에서 뺍니다.
+engines:
+  semgrep:
+    # 개발·빌드용 스크립트 (npm 패키지에 포함되지 않음). 읽고 쓰는 경로는 저장소 안의
+    # dist/·docs/·README 파일 목록에서만 오므로 path-traversal 규칙(non-literal-fs-filename,
+    # path-join-resolve-traversal)이 외부 입력으로 볼 수 있는 값이 없습니다.
+    exclude_paths:
+      - 'scripts/**'
+      - '.github/assets/src/**'

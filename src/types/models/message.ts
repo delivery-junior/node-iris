@@ -53,6 +53,27 @@ export function baseMessageType(type: number): number {
     : type;
 }
 
+/** 3900자를 넘는 긴 메시지 본문을 내려주는 카카오 서버 */
+const LONG_MESSAGE_HOST = 'dn-m.talk.kakao.com';
+
+/**
+ * 긴 메시지 첨부의 `path` 로 본문 URL 을 만듭니다. `path` 는 메시지에 실려 오는 값이므로
+ * 결과가 항상 `https://dn-m.talk.kakao.com/` 아래가 되도록 확인하고, 아니면 null.
+ */
+export function longMessageUrl(path: unknown): string | null {
+  if (typeof path !== 'string' || path === '') return null;
+  let url: URL;
+  try {
+    // 앞의 '/' 를 떼서 `//다른호스트/...` 처럼 호스트가 바뀌지 않게 함
+    url = new URL(path.replace(/^[/\\]+/, ''), `https://${LONG_MESSAGE_HOST}/`);
+  } catch {
+    return null;
+  }
+  return url.protocol === 'https:' && url.host === LONG_MESSAGE_HOST
+    ? url.href
+    : null;
+}
+
 // 첨부파일 파싱 함수들
 
 // bigint ID를 안전하게 검증하는 헬퍼 함수
@@ -278,9 +299,9 @@ export class Message {
   public msg: ParsedMessageType;
   public attachment: ParsedAttachmentType;
   public v: VField | null;
-  public command: string;
+  public command = '';
   public param?: string;
-  public hasParam: boolean;
+  public hasParam = false;
   public image?: ChatImage;
 
   /**
@@ -312,10 +333,7 @@ export class Message {
 
     // Parse command and param
     if (isStringMessage(this.msg)) {
-      const parts = this.msg.split(' ');
-      this.command = parts[0] || '';
-      this.hasParam = parts.length > 1;
-      this.param = this.hasParam ? parts.slice(1).join(' ') : undefined;
+      this.setText(this.msg);
     } else {
       // 피드 메시지의 경우 command는 빈 문자열
       this.command = '';
@@ -356,30 +374,38 @@ export class Message {
     return this.id;
   }
 
+  /** 첫 단어를 command, 나머지를 param 으로 나눕니다 */
+  private setText(text: string): void {
+    const parts = text.split(' ');
+    this.command = parts[0] || '';
+    this.hasParam = parts.length > 1;
+    this.param = this.hasParam ? parts.slice(1).join(' ') : undefined;
+  }
+
   private async loadLongMessage(): Promise<void> {
     try {
       if (!this.attachment || !hasPathProperty(this.attachment)) {
         return;
       }
 
-      const response = await axios.get(
-        `https://dn-m.talk.kakao.com/${this.attachment.path}`,
-        {
-          headers: { 'User-Agent': 'Mozilla/5.0 (compatible; node-iris)' },
-          timeout: 10000,
-          responseType: 'text',
-          responseEncoding: 'utf8',
-          // 본문이 JSON 처럼 생겨도 그대로 문자열로 받음
-          transformResponse: [(data) => data],
-        }
-      );
+      const url = longMessageUrl(this.attachment.path);
+      if (!url) {
+        messageLogger.warn('Ignoring long message with an invalid path');
+        return;
+      }
+      // nosemgrep: rules_lgpl_javascript_ssrf_rule-node-ssrf -- longMessageUrl() 가 호스트를 dn-m.talk.kakao.com 으로 고정
+      const response = await axios.get(url, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; node-iris)' },
+        timeout: 10000,
+        responseType: 'text',
+        responseEncoding: 'utf8',
+        // 본문이 JSON 처럼 생겨도 그대로 문자열로 받음
+        transformResponse: [(data) => data],
+      });
 
       if (typeof response.data === 'string' && response.data.length > 0) {
         this.msg = response.data;
-        const parts = response.data.split(' ');
-        this.command = parts[0] || '';
-        this.hasParam = parts.length > 1;
-        this.param = this.hasParam ? parts.slice(1).join(' ') : undefined;
+        this.setText(response.data);
       }
     } catch (error) {
       // 내려받지 못하면 잘린 본문을 그대로 사용

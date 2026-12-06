@@ -13,6 +13,7 @@ import {
   parseIrisJson,
 } from '../dist';
 import { isCommandMatch } from '../dist/decorators';
+import { longMessageUrl } from '../dist/types/models/message';
 import { trimTrailingSlashes } from '../dist/utils';
 
 /** 공백이 없는 명령어 (예: "!날씨", ">>echo") */
@@ -203,4 +204,47 @@ test('trimTrailingSlashes: 끝의 "/" 만 모두 떼고, 나머지는 그대로'
   const started = Date.now();
   assert.equal(trimTrailingSlashes(many), many);
   assert.ok(Date.now() - started < 500);
+});
+
+test('longMessageUrl: 메시지에 실려 온 path 가 무엇이든 dn-m.talk.kakao.com 밖으로 요청하지 않는다', () => {
+  const pathArb = fc.oneof(
+    fc.string({ unit: 'binary', maxLength: 40 }),
+    fc
+      .tuple(
+        fc.constantFrom(
+          '',
+          '/',
+          '//',
+          '\\\\',
+          '../',
+          'https://',
+          'http://',
+          '@',
+          'javascript:'
+        ),
+        fc.webUrl()
+      )
+      .map(([a, b]) => a + b),
+    fc.webPath()
+  );
+  fc.assert(
+    fc.property(pathArb, (path) => {
+      const url = longMessageUrl(path);
+      if (url === null) return;
+      const parsed = new URL(url);
+      assert.equal(parsed.protocol, 'https:');
+      assert.equal(parsed.host, 'dn-m.talk.kakao.com');
+    })
+  );
+  // 일반적인 경로는 그대로 쓴다
+  assert.equal(
+    longMessageUrl('talkm/abc/def.txt'),
+    'https://dn-m.talk.kakao.com/talkm/abc/def.txt'
+  );
+  assert.equal(
+    longMessageUrl('//evil.example/x'),
+    'https://dn-m.talk.kakao.com/evil.example/x'
+  );
+  assert.equal(longMessageUrl(''), null);
+  assert.equal(longMessageUrl(42), null);
 });
