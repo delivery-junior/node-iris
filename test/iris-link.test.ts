@@ -629,6 +629,8 @@ test('send: 동시에 보내면 하나씩 차례로 보낸다', async () => {
 
 test('HTTP 클라이언트: 저장된 쿠키를 보내지 않는 호스트에는 붙이지 않고, 응답 쿠키를 모은다', async () => {
   const link = quietLink();
+  // _createHttpClient 는 메모리의 _cookies 로 쿠키 저장소를 채우고 응답 쿠키를 _cookies 에 모은다
+  // (_cookieStorage 는 파일 저장용으로, 이 경로에서는 쓰이지 않음)
   (link as any)._cookies = { saved: '1' };
   const client = (link as any)._createHttpClient();
   const res = await client.get(`http://${irisAddr}/cookie`);

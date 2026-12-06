@@ -30,10 +30,10 @@ type Route = (req: Received) => Reply;
 let server: http.Server;
 let base: string;
 let received: Received[] = [];
-let routes: Record<string, Route> = {};
+const routes = new Map<string, Route>();
 
 function route(key: string, reply: Reply | Route): void {
-  routes[key] = typeof reply === 'function' ? reply : () => reply;
+  routes.set(key, typeof reply === 'function' ? reply : () => reply);
 }
 
 before(async () => {
@@ -49,7 +49,8 @@ before(async () => {
         body: Buffer.concat(chunks).toString('utf8'),
       };
       received.push(rec);
-      const handler = routes[`${rec.method} ${rec.path}`];
+      // 테스트가 route() 로 등록한 키만 찾고, 없으면 404 (객체 속성 조회를 쓰지 않음)
+      const handler = routes.get(`${rec.method} ${rec.path}`);
       const reply: Reply = handler
         ? handler(rec)
         : { status: 404, body: { message: 'not here' } };
@@ -71,7 +72,7 @@ after(() => {
 
 beforeEach(() => {
   received = [];
-  routes = {};
+  routes.clear();
 });
 
 interface Logs {
