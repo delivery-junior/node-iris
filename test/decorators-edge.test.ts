@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   AllowOwnMessage,
+  Bot,
   BotCommand,
   HasRole,
   HelpCommand,
@@ -245,6 +246,27 @@ test('HelpCommand: Bot 이 없으면 "봇" 이름을 쓰고, 알 수 없는 권�
   const text: string = context.replies[0];
   assert.match(text, /^봇 도움말/);
   assert.match(text, /!봇전용\n ⌊ 봇 계정만 \[BOT 전용\]/);
+});
+
+test('HelpCommand: 만든 Bot 의 이름을 쓰고, 그 Bot 을 멈추면 다시 "봇" 이름을 쓴다', async () => {
+  class Ctl {
+    @HelpCommand('!도움')
+    async help(_c: any) {}
+  }
+  const ctl = new Ctl();
+  // 연결은 run() 에서 시작하므로 만들기만 하면 네트워크 요청 없음
+  const bot = new Bot('이름봇', 'http://127.0.0.1:9/', {
+    logLevel: 'error',
+    autoRegisterControllers: false,
+  });
+  const during = helpContext(null);
+  await ctl.help(during);
+  assert.match(during.replies[0], /^이름봇 도움말/);
+
+  bot.stop();
+  const after = helpContext(null);
+  await ctl.help(after);
+  assert.match(after.replies[0], /^봇 도움말/);
 });
 
 test('HelpCommand: 등록된 명령어가 없으면 그렇게 알려 준다', async () => {

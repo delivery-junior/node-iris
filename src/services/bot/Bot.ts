@@ -9,6 +9,7 @@ import {
   setBannedUsers,
   setGlobalDebugLogger,
 } from '@/decorators';
+import { setCurrentBot } from '@/decorators/core/base';
 import {
   BatchScheduler,
   ScheduledMessage,
@@ -158,8 +159,9 @@ export class Bot {
       if (fromEnv.length > 0) setBannedUsers(fromEnv);
     }
 
-    // Set static instance
+    // Set static instance (HelpCommand 의 봇 이름용으로 decorators 에도 알림)
     Bot.instance = this;
+    setCurrentBot(this);
 
     // HTTP 웹훅 모드 설정
     this.httpMode = options.httpMode || false;
@@ -640,6 +642,7 @@ export class Bot {
     // Clear static instance
     if (Bot.instance === this) {
       Bot.instance = null;
+      setCurrentBot(null);
     }
 
     this.logger.info('Bot stopped');

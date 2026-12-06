@@ -2,6 +2,10 @@
 
 이 프로젝트는 [유의적 버전](https://semver.org/lang/ko/)을 따릅니다.
 
+## 다음 버전 (미배포)
+
+- 개발: 테스트 커버리지 줄·분기·함수 모두 100% (CI 기준 줄 99.87%·분기 99.38%·함수 99.23% → 100%). 공개 API·동작 변화 없음. `types`·`types/models` 의 `export *` 를 이름을 하나씩 적는 다시 내보내기로 바꿔(내보내는 이름은 같음, `test/exports.test.ts` 가 목록을 고정) tsc 도우미 코드가 생기지 않게 하고, `HelpCommand` 는 `Bot` 을 동적 `import()` 하는 대신 `Bot` 이 만들어질 때 등록한 현재 인스턴스에서 이름을 읽습니다. `getFeedLogMessage` 의 늘 참인 판별 분기와 닿지 않는 반환, 피드 구조 검증의 닿지 않는 `default`·`catch` 를 정리하고(검증 함수 표는 `FEED_TYPE_MAP` 과 키가 어긋나면 컴파일 오류), `IrisAPI.getRoomMembers` 의 try/catch/finally 뒤 반환을 한 곳으로 모았습니다. 타입만 있는 파일 2개는 끝에 설명 주석을 달아 소스 맵이 파일 끝까지 닿게 했습니다.
+
 ## 1.8.3 — 버그 수정 7건 + 테스트 커버리지 99%
 
 공개 API 변화는 없습니다. 테스트를 늘리면서 찾은 버그(긴 메시지 본문, `once()`, `removeAllListeners()`, 다중 연결 `stop()`, 예약 메시지 중복, 시작 중 `stop()`, `retry`)를 고쳤습니다.
