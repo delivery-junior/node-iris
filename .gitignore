@@ -29,3 +29,6 @@ coverage/
 *~
 .DS_Store
 Thumbs.db
+
+# AI 리뷰 워크플로 임시 결과
+.ai-review/
