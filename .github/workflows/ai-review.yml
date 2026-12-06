@@ -66,7 +66,7 @@ jobs:
                 "issues":[{"severity":"blocking"|"minor","file":"<path>","line":<number or null>,"note":"<Korean>"}]}
                Use "request_changes" if and only if there is at least one blocking issue. Do not write any other file.
           settings: |
-            {"permissions":{"deny":["Bash(git push:*)","Bash(curl:*)","Bash(npm:*)","Bash(pnpm:*)","WebFetch"]}}
+            {"permissions":{"deny":["Bash(git push:*)","Bash(git diff --output:*)","Bash(git log --output:*)","Bash(git show --output:*)","Bash(curl:*)","Bash(npm:*)","Bash(pnpm:*)","WebFetch"]}}
 
       - name: Post review as bot account
         if: ${{ !cancelled() }}
@@ -83,7 +83,7 @@ jobs:
           # AI 단계가 성공했을 때만 판정 파일을 믿는다
           if [ "$AI_OUTCOME" = success ] && [ -s "$f" ] && jq -e '.decision and .summary' "$f" >/dev/null 2>&1; then
             decision=$(jq -r .decision "$f")
-            body=$(jq -r '.summary + (if (.issues|length) > 0 then "\n\n" + ([.issues[] | "- **" + .severity + "** `" + .file + (if .line then ":" + (.line|tostring) else "" end) + "` " + .note] | join("\n")) else "" end)' "$f")
+            body=$(jq -r '.summary + (if (.issues|length) > 0 then "\n\n" + ([.issues[] | "- **" + ((.severity // "minor")|tostring) + "** `" + ((.file // "?")|tostring) + (if .line then ":" + (.line|tostring) else "" end) + "` " + ((.note // "")|tostring)] | join("\n")) else "" end)' "$f")
             case "$decision" in
               approve) event=APPROVE ;;
               request_changes) event=REQUEST_CHANGES ;;
