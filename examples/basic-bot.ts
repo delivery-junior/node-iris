@@ -3,12 +3,19 @@
  *
  * 실행:
  *   IRIS_URL=127.0.0.1:3000 npx ts-node examples/basic-bot.ts
+ *
+ * Iris-EX 라면 IRIS_TOKEN(접속 토큰)을, https:// 주소에 자체 서명 인증서라면 IRIS_TLS_FINGERPRINT 도 함께 줍니다.
  */
 import { Bot, ChatContext, ErrorContext } from '@delivery-junior/node-iris';
 
 const IRIS_URL = process.env.IRIS_URL ?? '127.0.0.1:3000';
 
-const bot = new Bot('BasicBot', IRIS_URL, { logLevel: 'info' });
+const bot = new Bot('BasicBot', IRIS_URL, {
+  logLevel: 'info',
+  // upstream Iris 에서는 둘 다 비워 둡니다
+  token: process.env.IRIS_TOKEN,
+  tlsFingerprint: process.env.IRIS_TLS_FINGERPRINT,
+});
 
 // 일반 대화 메시지
 bot.on('message', async (context: ChatContext) => {

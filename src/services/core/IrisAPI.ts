@@ -27,6 +27,7 @@ import type {
   IrisSearchHit,
   IrisSearchOptions,
   IrisServerConfig,
+  IrisServerInfo,
   IrisUserProfile,
   ResolveUserNameOptions,
 } from '@/types';
@@ -37,6 +38,11 @@ import { promises as fs } from 'fs';
 import http from 'http';
 import https from 'https';
 import path from 'path';
+import {
+  IrisEndpointOptions,
+  resolveIrisTransport,
+  unauthorizedMessage,
+} from './IrisEndpoint';
 
 export interface IrisRequest {
   raw: Record<string, any>;
@@ -44,7 +50,7 @@ export interface IrisRequest {
   sender: string;
 }
 
-export interface IrisAPIOptions {
+export interface IrisAPIOptions extends IrisEndpointOptions {
   /** HTTP 요청 타임아웃 (ms). 기본 30000 */
   timeout?: number;
   /** 방 멤버 목록 캐시 유지 시간 (ms). 0 이면 캐시하지 않음. 기본 30000 */
@@ -114,20 +120,32 @@ export class IrisAPI implements IIrisAPI {
   private memberInflight = new Map<string, Promise<MemberCacheEntry>>();
   /** 구버전 Iris 에 없는 엔드포인트는 한 번 404 를 받으면 다시 부르지 않음 */
   private unsupported = new Set<string>();
+  /** 토큰을 보내는지 (401 메시지와 오류 객체 정리에 씀) */
+  private hasToken: boolean;
 
   constructor(irisEndpoint: string, options: IrisAPIOptions = {}) {
     this.irisEndpoint = trimTrailingSlashes(irisEndpoint);
     this.memberCacheTtlMs = options.memberCacheTtlMs ?? 30000;
+    // 토큰(Authorization 헤더)과 인증서 지문 고정 (Iris-EX). 둘 다 없으면 이전과 같음
+    const transport = resolveIrisTransport(
+      /^https:\/\//i.test(this.irisEndpoint),
+      options
+    );
+    this.hasToken = transport.hasToken;
     // Semgrep rules_lgpl_javascript_ssrf_rule-node-ssrf 오탐: 봇을 만드는 개발자가 설정한 Iris 주소로만 요청
     this.httpClient = axios.create({
       baseURL: this.irisEndpoint, // nosemgrep
       timeout: options.timeout ?? 30000,
       headers: {
         'Content-Type': 'application/json',
+        ...transport.headers,
       },
       // 연결 재사용: 메시지마다 새 TCP 연결을 맺지 않도록 함
       httpAgent: new http.Agent({ keepAlive: true, maxSockets: 32 }),
-      httpsAgent: new https.Agent({ keepAlive: true, maxSockets: 32 }),
+      // 지문을 고정했으면 지문을 확인한 연결만 내주는 에이전트를 씀
+      httpsAgent:
+        transport.tls.agent ??
+        new https.Agent({ keepAlive: true, maxSockets: 32 }),
       // 이미지·파일(base64)은 본문이 크므로 제한을 풀어 둠
       maxBodyLength: Infinity,
       maxContentLength: Infinity,
@@ -148,17 +166,32 @@ export class IrisAPI implements IIrisAPI {
     endpoint: string,
     options: RequestOptions = {}
   ): Promise<T> {
-    const response = await this.httpClient.request({
-      method,
-      url: endpoint,
-      params: options.params,
-      data:
-        options.rawBody !== undefined
-          ? options.rawBody
-          : options.body === undefined
-            ? undefined
-            : JSON.stringify(this.sanitizeForJSON(options.body)),
-    });
+    const response = await this.httpClient
+      .request({
+        method,
+        url: endpoint,
+        params: options.params,
+        data:
+          options.rawBody !== undefined
+            ? options.rawBody
+            : options.body === undefined
+              ? undefined
+              : JSON.stringify(this.sanitizeForJSON(options.body)),
+      })
+      .catch((error) => {
+        // 연결 실패 오류(AxiosError)에는 요청 설정(Authorization 헤더)이 딸려 있음.
+        // 오류를 그대로 출력해도 토큰이 드러나지 않게 떼어 냄 (메시지·code 는 그대로)
+        if (this.hasToken) {
+          delete error.config;
+          delete error.request;
+        }
+        throw error;
+      });
+
+    // Iris-EX: 토큰이 없거나 틀림
+    if (response.status === 401) {
+      throw new IrisApiError(unauthorizedMessage(this.hasToken), 401, endpoint);
+    }
 
     const text =
       typeof response.data === 'string'
@@ -523,6 +556,34 @@ export class IrisAPI implements IIrisAPI {
     } catch (error) {
       this.logger.error('Get info failed:', error);
       throw error;
+    }
+  }
+
+  /**
+   * Iris-EX 서버 정보 (`GET /ex/info`: 버전, 인증·TLS 상태, 실시간 감지 방식).
+   * upstream Iris 처럼 이 엔드포인트가 없는 서버(404, 토큰 없이 받은 401, JSON 이 아니거나 다른 모양의 응답)면 null.
+   * 토큰을 보냈는데 거절되면(401) 예외를 던집니다.
+   */
+  async getServerInfo(): Promise<IrisServerInfo | null> {
+    try {
+      const data = await this.request<any>('GET', '/ex/info', {
+        allowUnsuccessful: true,
+      });
+      return data !== null &&
+        typeof data === 'object' &&
+        typeof data.name === 'string'
+        ? (data as IrisServerInfo)
+        : null;
+    } catch (error) {
+      // 연결 실패, 서버 오류(5xx), 보낸 토큰이 거절된 경우(401)는 그대로 던짐
+      if (
+        !(error instanceof IrisApiError) ||
+        error.status >= 500 ||
+        (error.status === 401 && this.hasToken)
+      ) {
+        throw error;
+      }
+      return null;
     }
   }
 

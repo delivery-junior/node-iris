@@ -4,6 +4,14 @@
 
 ## 다음 버전 (미배포)
 
+- 추가: **[Iris-EX](https://github.com/delivery-junior/iris-ex) 지원** — 접속 토큰, HTTPS/WSS, 인증서 지문 고정. 새 옵션을 주지 않으면 upstream Iris 에 대한 동작은 그대로입니다.
+  - `BotOptions.token` / `tlsFingerprint` (다중 연결은 `ConnectionConfig` 에 연결별로, 직접 만들 때는 `IrisAPIOptions` 와 `new KakaoLink(irisUrl, appKey, origin, { token, tlsFingerprint })`). `Config` 는 `IRIS_TOKEN`·`IRIS_TLS_FINGERPRINT` 를 `irisToken`·`irisTlsFingerprint` 로 읽습니다.
+  - 토큰은 모든 HTTP 요청(axios, `/aot` 의 got)과 WebSocket 핸드셰이크에 `Authorization: Bearer` 헤더로만 보냅니다. 주소에 넣지 않고 로그에 남기지 않으며, 토큰을 쓸 때는 연결 실패 오류 객체(AxiosError)에서 요청 설정을 떼어 냅니다. `/aot` 요청은 리디렉션을 따르지 않습니다.
+  - 주소에 `https://IP:PORT` 를 쓰면 HTTPS/WSS 로 접속합니다(이전에는 `https://` 를 떼고 평문으로 접속). 지문이 없으면 일반 CA 검증, `tlsFingerprint`(SHA-256, `AB:CD:…` 또는 콜론 없는 16진수)를 주면 그 지문의 인증서만 받아들입니다. 지문 확인이 끝나기 전에는 요청에 소켓을 넘기지 않으므로 지문이 다르면 헤더·본문이 한 바이트도 나가지 않습니다. 검증을 끄는 옵션은 없고, 평문 주소에 지문을 주면 생성자가 예외를 던집니다.
+  - `bot.getServerInfo()` / `IrisAPI.getServerInfo()`: `GET /ex/info` 를 돌려주고 upstream Iris 면 `null` (자동 호출 없음). 타입 `IrisServerInfo`, `IrisEndpointOptions`.
+  - 401 은 `Iris token missing` / `Iris token rejected` 로 알립니다: HTTP 는 `IrisApiError`(status 401), `/aot` 는 `KakaoLinkException`, WebSocket 은 새로 내보내는 `IrisAuthError`. WebSocket 재연결은 기존 백오프를 그대로 쓰고 같은 401 오류는 처음 한 번만 오류로 기록합니다(이후는 debug).
+  - 주소 검사를 `src/services/core/IrisEndpoint.ts` 한 곳으로 모았습니다. `MultiConnectionManager.addConnection` 과 `KakaoLink` 생성자도 형식이 틀린 주소(경로·계정 정보 포함, 포트 없음)를 바로 거절합니다(이전에는 연결·요청 단계에서 실패).
+  - 테스트: 실행할 때 만든 자체 서명 인증서(`test/self-signed.ts`, 키는 메모리에만)로 HTTPS/WSS 가짜 Iris 를 띄워 확인합니다 (`test/iris-ex.test.ts`). 커버리지 100% 유지.
 - 개발: 테스트 커버리지 줄·분기·함수 모두 100% (CI 기준 줄 99.87%·분기 99.38%·함수 99.23% → 100%). 공개 API·동작 변화 없음. `types`·`types/models` 의 `export *` 를 이름을 하나씩 적는 다시 내보내기로 바꿔(내보내는 이름은 같음, `test/exports.test.ts` 가 목록을 고정) tsc 도우미 코드가 생기지 않게 하고, `HelpCommand` 는 `Bot` 을 동적 `import()` 하는 대신 `Bot` 이 만들어질 때 등록한 현재 인스턴스에서 이름을 읽습니다. `getFeedLogMessage` 의 늘 참인 판별 분기와 닿지 않는 반환, 피드 구조 검증의 닿지 않는 `default`·`catch` 를 정리하고(검증 함수 표는 `FEED_TYPE_MAP` 과 키가 어긋나면 컴파일 오류), `IrisAPI.getRoomMembers` 의 try/catch/finally 뒤 반환을 한 곳으로 모았습니다. 타입만 있는 파일 2개는 끝에 설명 주석을 달아 소스 맵이 파일 끝까지 닿게 했습니다.
 
 ## 1.8.3 — 버그 수정 7건 + 테스트 커버리지 99%

@@ -1,5 +1,11 @@
 import WebSocket = require('ws');
 import { IrisAPI } from '@/services/core/IrisAPI';
+import {
+  IrisAuthError,
+  IrisEndpoint,
+  isUnauthorizedError,
+  resolveIrisEndpoint,
+} from '@/services/core/IrisEndpoint';
 import { IrisRequest } from '@/types/models/base';
 import { Logger } from '@/utils/logger';
 import { parseIrisFrame, rawDataToString } from './ConnectionManager';
@@ -9,6 +15,10 @@ export interface ConnectionConfig {
   url: string;
   enabled?: boolean;
   priority?: number; // 우선순위 (낮을수록 높은 우선순위)
+  /** 이 연결의 Iris-EX 접속 토큰 (`Authorization: Bearer`). `BotOptions.token` 을 물려받지 않습니다 */
+  token?: string;
+  /** 이 연결(`https://` 주소)에서 받아들일 서버 인증서의 SHA-256 지문 */
+  tlsFingerprint?: string;
 }
 
 export interface ConnectionState {
@@ -47,6 +57,10 @@ export interface MultiConnectionManagerOptions {
  */
 export class MultiConnectionManager {
   private connections: Map<string, ConnectionState> = new Map();
+  /** 연결별 접속 설정 (토큰 헤더가 들어 있어 ConnectionState 로 내보내지 않음) */
+  private endpoints: Map<string, IrisEndpoint> = new Map();
+  /** 토큰 거절(401)을 이미 알린 연결 */
+  private authFailureLogged: Set<string> = new Set();
   private logger: Logger;
   private options: Required<MultiConnectionManagerOptions>;
   private onMessageCallback?: (
@@ -74,9 +88,15 @@ export class MultiConnectionManager {
    * 연결 설정 추가
    */
   addConnection(config: ConnectionConfig): void {
-    const cleanUrl = this.cleanUrl(config.url);
-    const api = new IrisAPI(`http://${cleanUrl}`);
+    const endpointOptions = {
+      token: config.token,
+      tlsFingerprint: config.tlsFingerprint,
+    };
+    const endpoint = resolveIrisEndpoint(config.url, endpointOptions);
+    const cleanUrl = endpoint.address;
+    const api = new IrisAPI(endpoint.httpBase, endpointOptions);
 
+    this.endpoints.set(config.id, endpoint);
     this.connections.set(config.id, {
       id: config.id,
       url: cleanUrl,
@@ -103,16 +123,6 @@ export class MultiConnectionManager {
         this.addConnection(config);
       }
     }
-  }
-
-  /**
-   * URL 정리
-   */
-  private cleanUrl(url: string): string {
-    return url
-      .replace(/^https?:\/\//, '')
-      .replace(/^wss?:\/\//, '')
-      .replace(/\/$/, '');
   }
 
   /**
@@ -217,6 +227,7 @@ export class MultiConnectionManager {
           state.status = 'connected';
           state.reconnectAttempts = 0;
           state.lastConnectedAt = new Date();
+          this.authFailureLogged.delete(connectionId);
 
           this.logger.info(`Connection established: ${connectionId}`);
           firstAttemptDone();
@@ -237,7 +248,17 @@ export class MultiConnectionManager {
           state.lastError = error as Error;
           state.status = 'error';
 
-          this.logger.error(`Connection error for ${connectionId}:`, error);
+          // 토큰 거절(401)은 고치기 전까지 계속 실패하므로 처음 한 번만 오류로 알림 (재시도 간격은 그대로 늘어남)
+          const unauthorized = isUnauthorizedError(error);
+          if (unauthorized && this.authFailureLogged.has(connectionId)) {
+            this.logger.debug(
+              `Connection error for ${connectionId} (Iris token still rejected)`
+            );
+          } else {
+            this.logger.error(`Connection error for ${connectionId}:`, error);
+          }
+          if (unauthorized) this.authFailureLogged.add(connectionId);
+          else this.authFailureLogged.delete(connectionId);
 
           if (state.reconnectAttempts >= this.options.maxReconnectAttempts) {
             this.logger.error(
@@ -276,13 +297,19 @@ export class MultiConnectionManager {
   private async connect(connectionId: string): Promise<void> {
     const state = this.connections.get(connectionId);
     if (!state) throw new Error(`Connection not found: ${connectionId}`);
+    // addConnection 이 연결과 접속 설정을 함께 넣으므로 연결이 있으면 설정도 있음
+    const endpoint = this.endpoints.get(connectionId) as IrisEndpoint;
 
     return new Promise((resolve, reject) => {
-      const wsEndpoint = `ws://${state.url}/ws`;
-      const ws = new WebSocket(wsEndpoint);
+      // 토큰은 주소가 아니라 핸드셰이크 헤더로 보냄. 지문을 고정했으면 지문을 확인한 연결만 씀
+      const ws = new WebSocket(endpoint.wsUrl, {
+        headers: endpoint.headers,
+        agent: endpoint.tls.agent,
+      });
       state.ws = ws;
 
       let settled = false;
+      let rejected = false;
       const fail = (error: Error) => {
         clearTimeout(connectTimeout);
         if (settled) return;
@@ -327,7 +354,19 @@ export class MultiConnectionManager {
         this.handleMessage(connectionId, data);
       });
 
+      // 업그레이드 대신 HTTP 응답이 온 경우 (Iris-EX: 토큰이 없거나 틀리면 401)
+      ws.on('unexpected-response', (_request, response) => {
+        rejected = true;
+        fail(
+          response.statusCode === 401
+            ? new IrisAuthError(endpoint.hasToken)
+            : new Error(`Unexpected server response: ${response.statusCode}`)
+        );
+      });
+
       ws.on('error', (error: Error) => {
+        // 위에서 연결을 끊으면서 난 오류는 이미 알렸음
+        if (rejected) return;
         this.logger.error(`WebSocket error for ${connectionId}:`, error);
         fail(error);
       });

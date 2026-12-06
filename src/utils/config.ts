@@ -9,6 +9,10 @@ config();
 
 export interface IrisConfig {
   irisUrl: string;
+  /** Iris-EX 접속 토큰 (IRIS_TOKEN). `BotOptions.token` 에 넘깁니다 */
+  irisToken?: string;
+  /** Iris-EX 인증서 SHA-256 지문 (IRIS_TLS_FINGERPRINT). `BotOptions.tlsFingerprint` 에 넘깁니다 */
+  irisTlsFingerprint?: string;
   maxWorkers?: number;
   bannedUsers?: string[];
   // Add other configuration options as needed
@@ -46,6 +50,8 @@ export class Config {
 
     return {
       irisUrl,
+      irisToken: process.env.IRIS_TOKEN || undefined,
+      irisTlsFingerprint: process.env.IRIS_TLS_FINGERPRINT || undefined,
       maxWorkers,
       bannedUsers,
     };
@@ -66,6 +72,14 @@ export class Config {
   // Convenience getters
   public get irisUrl(): string {
     return this.config.irisUrl;
+  }
+
+  public get irisToken(): string | undefined {
+    return this.config.irisToken;
+  }
+
+  public get irisTlsFingerprint(): string | undefined {
+    return this.config.irisTlsFingerprint;
   }
 
   public get maxWorkers(): number | undefined {

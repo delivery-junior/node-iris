@@ -20,13 +20,14 @@ node-iris 는 안드로이드 기기에서 도는 [Iris](https://github.com/doli
 | 경로 | 역할 |
 |---|---|
 | `services/bot/Bot.ts` | 진입점. 옵션을 읽고 아래 관리자들을 만들어 연결한다. Iris 주소는 `IP:PORT`/`HOST:PORT` 만 허용 |
-| `services/bot/ConnectionManager.ts` | Iris `ws://<주소>/ws` 연결, 하트비트, 자동 재연결. 받은 데이터를 UTF-8 문자열로 바꿈(`rawDataToString`) |
+| `services/bot/ConnectionManager.ts` | Iris `ws://<주소>/ws`(https 주소면 `wss://`) 연결, 하트비트, 자동 재연결. 받은 데이터를 UTF-8 문자열로 바꿈(`rawDataToString`) |
 | `services/bot/MultiConnectionManager.ts` | 여러 Iris(여러 기기)에 동시에 연결. 연결마다 `IrisAPI` 하나 |
 | `services/bot/WebhookManager.ts` | (`httpMode`) Express 로 웹훅을 받는 HTTP 서버. 인증 없음 → 사설망 전용 |
 | `services/bot/AsyncMessageQueue.ts` | 동시 처리 수·큐 길이·재시도·처리 시간 제한 |
 | `services/bot/MessageProcessor.ts` | Iris 프레임을 `ChatContext` 로 바꾸고 이벤트 종류(메시지·입장·퇴장·피드)를 정함 |
 | `services/bot/EventManager.ts`, `ControllerManager.ts` | 컨트롤러 등록, 데코레이터 메타데이터로 명령어 매칭·검증 후 핸들러 호출. 봇 자신의 메시지는 기본으로 무시, 핸들러 예외는 `error` 이벤트로 |
 | `services/core/IrisAPI.ts` | Iris HTTP API 클라이언트(axios). 답장·미디어 전송·DB 조회. 큰 정수 ID 는 `lossless-json` 으로 파싱 |
+| `services/core/IrisEndpoint.ts` | Iris 주소·토큰·인증서 지문을 접속 설정(`http(s)` 기준 주소, `ws(s)` 주소, `Authorization` 헤더, 지문 고정 에이전트)으로 바꿈. Iris-EX 용 |
 | `services/core/IrisLink.ts` | 카카오링크 전송(got + 쿠키). 인증 토큰은 Iris `/aot` 에서 받아 메모리에만 둠 |
 | `services/core/BatchScheduler.ts` | 주기 작업·cron(node-cron)·예약 메시지. 작업이 겹치지 않게 실행 |
 | `decorators/` | `@BotCommand`, `@HasRole`, `@Throttle`, `@AllowedRoom`, `@IsNotBanned`, `@Schedule` 등 |
