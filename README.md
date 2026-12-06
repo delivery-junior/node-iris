@@ -2,7 +2,8 @@
 
 [![npm](https://img.shields.io/npm/v/@delivery-junior/node-iris.svg)](https://www.npmjs.com/package/@delivery-junior/node-iris)
 [![CI](https://github.com/delivery-junior/node-iris/actions/workflows/ci.yml/badge.svg)](https://github.com/delivery-junior/node-iris/actions/workflows/ci.yml)
-[![license](https://img.shields.io/npm/l/@delivery-junior/node-iris.svg)](./LICENSE)
+[![license](https://img.shields.io/github/license/delivery-junior/node-iris)](./LICENSE)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/delivery-junior/node-iris/badge)](https://scorecard.dev/viewer/?uri=github.com/delivery-junior/node-iris)
 
 > **English** — `node-iris` is a Node.js / TypeScript framework for building KakaoTalk bots on top of
 > [Iris](https://github.com/dolidolih/Iris), an Android-side bridge that exposes KakaoTalk events over
