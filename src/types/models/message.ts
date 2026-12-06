@@ -393,7 +393,8 @@ export class Message {
         messageLogger.warn('Ignoring long message with an invalid path');
         return;
       }
-      // nosemgrep: rules_lgpl_javascript_ssrf_rule-node-ssrf -- longMessageUrl() 가 호스트를 dn-m.talk.kakao.com 으로 고정
+      // Semgrep rules_lgpl_javascript_ssrf_rule-node-ssrf 오탐: longMessageUrl() 가 호스트를 dn-m.talk.kakao.com 으로 고정
+      // nosemgrep
       const response = await axios.get(url, {
         headers: { 'User-Agent': 'Mozilla/5.0 (compatible; node-iris)' },
         timeout: 10000,

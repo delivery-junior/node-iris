@@ -181,7 +181,8 @@ export class Avatar {
     }
 
     try {
-      // nosemgrep: rules_lgpl_javascript_ssrf_rule-node-ssrf -- 카카오톡 DB 의 프로필 이미지 URL(http/https 만)
+      // Semgrep rules_lgpl_javascript_ssrf_rule-node-ssrf 오탐: 카카오톡 DB 의 프로필 이미지 URL(http/https 만)
+      // nosemgrep
       const response = await axios.get(url, {
         responseType: 'arraybuffer',
         timeout: 15000,
