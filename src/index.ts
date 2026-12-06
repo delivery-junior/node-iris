@@ -223,7 +223,7 @@ export type {
 } from './services/bot/Bot';
 
 // Version
-export const version = '1.8.0';
+export const version = '1.8.1';
 export const irispy_client_version = '0.2.2';
 
 // Default export is the Bot class for convenience
