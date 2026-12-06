@@ -90,6 +90,9 @@ export class Bot {
   private messageProcessor!: MessageProcessor;
   private batchScheduler!: BatchScheduler;
   private messageQueue?: AsyncMessageQueue;
+  private statsTimer?: NodeJS.Timeout;
+  private running = false;
+  private scheduledMessageListenerAdded = false;
 
   // Configuration
   private httpMode: boolean;
@@ -460,21 +463,28 @@ export class Bot {
     }
 
     // Set up scheduled message handler
-    this.batchScheduler.onScheduledMessage(
-      async (scheduledMessage: ScheduledMessage) => {
-        try {
-          await this.api.reply(
-            scheduledMessage.roomId,
-            scheduledMessage.message
-          );
-          this.logger.info(
-            `Sent scheduled message to room ${scheduledMessage.roomId}: ${scheduledMessage.message}`
-          );
-        } catch (error) {
-          this.logger.error('Failed to send scheduled message:', error);
+    // 스케줄러는 프로세스에 하나뿐이므로 리스너는 봇마다 한 번만 등록하고,
+    // stop() 한 봇은 보내지 않습니다 (다시 run() 해도 예약 메시지가 두 번 가지 않게).
+    this.running = true;
+    if (!this.scheduledMessageListenerAdded) {
+      this.scheduledMessageListenerAdded = true;
+      this.batchScheduler.onScheduledMessage(
+        async (scheduledMessage: ScheduledMessage) => {
+          if (!this.running) return;
+          try {
+            await this.api.reply(
+              scheduledMessage.roomId,
+              scheduledMessage.message
+            );
+            this.logger.info(
+              `Sent scheduled message to room ${scheduledMessage.roomId}: ${scheduledMessage.message}`
+            );
+          } catch (error) {
+            this.logger.error('Failed to send scheduled message:', error);
+          }
         }
-      }
-    );
+      );
+    }
 
     // HTTP 웹훅 모드인 경우
     if (this.httpMode) {
@@ -527,7 +537,8 @@ export class Bot {
    * 연결 상태 주기적 로깅
    */
   private logConnectionStats(): void {
-    setInterval(() => {
+    if (this.statsTimer) clearInterval(this.statsTimer);
+    this.statsTimer = setInterval(() => {
       if (this.multiConnectionManager) {
         const stats = this.multiConnectionManager.getStats();
         this.logger.debug('Connection stats', stats);
@@ -589,8 +600,16 @@ export class Bot {
    * Stop the bot
    */
   stop(): void {
+    this.running = false;
+
     // Stop batch scheduler
     this.batchScheduler.stop();
+
+    // 연결 통계 로깅 타이머 (다중 연결 모드)
+    if (this.statsTimer) {
+      clearInterval(this.statsTimer);
+      this.statsTimer = undefined;
+    }
 
     // Stop message queue
     if (this.messageQueue) {
