@@ -10,6 +10,7 @@
 [![CI](https://github.com/delivery-junior/node-iris/actions/workflows/ci.yml/badge.svg)](https://github.com/delivery-junior/node-iris/actions/workflows/ci.yml)
 [![license](https://img.shields.io/github/license/delivery-junior/node-iris)](./LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/delivery-junior/node-iris/badge)](https://scorecard.dev/viewer/?uri=github.com/delivery-junior/node-iris)
+[![Codacy Badge](https://app.codacy.com/project/badge/Grade/a5ecd54d901f47219fba5466bb73d4be)](https://app.codacy.com/gh/delivery-junior/node-iris/dashboard)
 
 [시작하기](./docs/getting-started.md) · [문서](#문서) · [예제](./docs/examples.md) · [프로젝트 생성기](https://github.com/delivery-junior/create-node-iris-app) · [npm](https://www.npmjs.com/package/@delivery-junior/node-iris) · [변경 내역](./CHANGELOG.md)
 
