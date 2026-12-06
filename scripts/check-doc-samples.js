@@ -58,7 +58,7 @@ fs.writeFileSync(
       compilerOptions: {
         target: 'ES2020',
         module: 'commonjs',
-        moduleResolution: 'node',
+        moduleResolution: 'bundler',
         lib: ['ES2020'],
         strict: true,
         esModuleInterop: true,
@@ -67,7 +67,6 @@ fs.writeFileSync(
         noEmit: true,
         typeRoots: [path.join(root, 'node_modules', '@types')],
         types: ['node'],
-        baseUrl: '.',
         paths: { '@delivery-junior/node-iris': [path.join(root, 'dist', 'index')] },
       },
       include: ['./**/*.ts'],
