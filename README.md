@@ -411,7 +411,7 @@ npm **Trusted Publishing**(OIDC)으로 배포합니다. npm 토큰(`NPM_TOKEN`)�
 
 - [create-node-iris-app](https://github.com/delivery-junior/create-node-iris-app) — 명령 한 줄로 node-iris 봇 프로젝트를 만드는 생성기
 - [Iris-EX](https://github.com/delivery-junior/Iris-EX) — Iris 데몬 fork: 실시간 감지·토큰 인증·TLS·새 대시보드 (pre-release, 기기 검증 전)
-- [Iris-Box](https://github.com/delivery-junior/Iris-Box) — 카카오톡 봇 환경을 명령 하나로 묶는 도구 (설계 단계, 저장소 공개 준비 중)
+- [Iris-Box](https://github.com/delivery-junior/Iris-Box) — 카카오톡 봇 환경을 명령 하나로 묶는 도구 (설계 단계)
 
 ## 참고
 
