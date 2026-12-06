@@ -82,23 +82,22 @@ class KakaoLinkAuthorizationProvider {
 
   async getAuthorization(): Promise<string> {
     const { httpBase, headers, hasToken, tls } = this.endpoint;
+    const requestOptions = {
+      // Iris-EX: 토큰 헤더, 지문을 고정했으면 지문을 확인한 연결만 씀
+      headers,
+      agent: { https: tls.agent },
+      // 토큰이 다른 곳으로 따라가지 않게 리디렉션은 따르지 않음 (Iris 는 /aot 를 리디렉션하지 않음)
+      followRedirect: false,
+    };
     // Semgrep rules_lgpl_javascript_ssrf_rule-node-ssrf 오탐: 개발자가 설정한 Iris 주소
     // nosemgrep
-    const response = await got
-      .get(`${httpBase}/aot`, {
-        // Iris-EX: 토큰 헤더, 지문을 고정했으면 지문을 확인한 연결만 씀
-        headers,
-        agent: { https: tls.agent },
-        // 토큰이 다른 곳으로 따라가지 않게 리디렉션은 따르지 않음 (Iris 는 /aot 를 리디렉션하지 않음)
-        followRedirect: false,
-      })
-      .json<any>()
-      .catch((error) => {
-        if (error.response?.statusCode === 401) {
-          throw new KakaoLinkException(unauthorizedMessage(hasToken));
-        }
-        throw error;
-      });
+    const request = got.get(`${httpBase}/aot`, requestOptions);
+    const response = await request.json<any>().catch((error) => {
+      if (error.response?.statusCode === 401) {
+        throw new KakaoLinkException(unauthorizedMessage(hasToken));
+      }
+      throw error;
+    });
     const aot = response.aot;
     const accessToken = `${aot.access_token}-${aot.d_id}`;
     return accessToken;

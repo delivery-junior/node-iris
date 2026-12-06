@@ -264,8 +264,8 @@ main();
 - **인증서 지문**(`tlsFingerprint`): SHA-256 지문(`AB:CD:…`, 콜론 없이도 가능, 대소문자 무관)이 같은 인증서만 받아들입니다.
   지문이 다르면 요청을 보내기 전에 연결을 끊습니다. 검증을 끄는 옵션은 없습니다. `https://` 주소에서만 쓸 수 있습니다.
 - 다중 연결의 `connections` 는 `{ id, url, token, tlsFingerprint }` 로 연결마다 따로 적습니다(봇의 `token` 을 물려받지 않음).
-  `IrisAPI`·`KakaoLink` 를 직접 만들 때는 `new IrisAPI('https://IP:PORT', { token, tlsFingerprint })`,
-  `new KakaoLink(irisUrl, appKey, origin, { token, tlsFingerprint })`.
+- `IrisAPI`·`KakaoLink` 는 `Bot` 의 옵션을 물려받지 않습니다. 직접 만들 때 `new IrisAPI('https://IP:PORT', { token, tlsFingerprint })`,
+  `new KakaoLink(irisUrl, appKey, origin, { token, tlsFingerprint })` 처럼 넘기세요(카카오링크의 `/aot` 요청에 필요).
 
 ## 답장 보내기
 

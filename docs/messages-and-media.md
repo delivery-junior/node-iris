@@ -131,6 +131,10 @@ async function savePhotos(context: ChatContext) {
 카카오 개발자 사이트에서 만든 메시지 템플릿으로 카드형 메시지를 보냅니다.
 `KakaoLink`(별칭 `IrisLink`)는 Iris 의 `/aot` 로 봇 계정 토큰을 받아 로그인합니다.
 
+> **Iris-EX**: `KakaoLink` 는 `Bot` 과 따로 만드는 객체라서 `Bot` 에 준 `token`·`tlsFingerprint` 를 물려받지 않습니다.
+> 네 번째 인자로 직접 넘기세요 — `new KakaoLink('https://127.0.0.1:3000', appKey, origin, { token, tlsFingerprint })`.
+> 빠뜨리면 `/aot` 요청이 `Iris token missing (HTTP 401)` 로 실패합니다.
+
 ```ts
 import {
   KakaoLink,

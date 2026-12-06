@@ -73,7 +73,14 @@ export function isUnauthorizedError(error: unknown): boolean {
   return (error as { status?: unknown } | null)?.status === 401;
 }
 
-const ADDRESS_PATTERN = /^(?:(https?|wss?):\/\/)?([A-Za-z0-9.-]+:\d{1,5})\/?$/i;
+/** 주소 앞에 붙일 수 있는 스킴 → https(wss) 인지 */
+const SCHEMES: ReadonlyArray<[prefix: string, secure: boolean]> = [
+  ['http://', false],
+  ['https://', true],
+  ['ws://', false],
+  ['wss://', true],
+];
+const HOST_PORT = /^[A-Za-z0-9.-]+:\d{1,5}$/;
 const FINGERPRINT_HEX = /^[0-9A-F]{64}$/;
 /** 지문 고정 연결의 TCP 접속 + TLS 핸드셰이크 제한 시간 (ms) */
 const DEFAULT_HANDSHAKE_TIMEOUT_MS = 10000;
@@ -134,13 +141,16 @@ export function createPinnedAgent(
       }
       done(null, socket);
     };
-    const fail = (error: Error) => settle(error);
-    const onTimeout = () =>
+    const fail = (error: Error) => {
+      settle(error);
+    };
+    const onTimeout = () => {
       fail(
         new Error(
           `Iris TLS handshake timed out after ${handshakeTimeoutMs}ms (${host}:${options.port})`
         )
       );
+    };
     const onSecureConnect = () => {
       const actual = socket.getPeerCertificate().fingerprint256;
       if (actual !== expected) {
@@ -215,17 +225,25 @@ export function resolveIrisEndpoint(
   address: string,
   options: IrisEndpointOptions = {}
 ): IrisEndpoint {
-  const match = ADDRESS_PATTERN.exec(String(address).trim());
-  if (!match) {
+  // 스킴(있으면)과 끝의 `/` 하나를 떼어 낸 나머지가 host:port 여야 함
+  let hostPort = String(address).trim();
+  let secure = false;
+  const lower = hostPort.toLowerCase();
+  for (const [prefix, prefixSecure] of SCHEMES) {
+    if (lower.startsWith(prefix)) {
+      hostPort = hostPort.slice(prefix.length);
+      secure = prefixSecure;
+      break;
+    }
+  }
+  if (hostPort.endsWith('/')) hostPort = hostPort.slice(0, -1);
+
+  if (!HOST_PORT.test(hostPort)) {
     throw new Error(
       'Iris endpoint Address must be in IP:PORT format. ex) 127.0.0.1:3000 ' +
         '(optionally prefixed with http:// or https://; no path or credentials)'
     );
   }
-
-  const scheme = (match[1] ?? 'http').toLowerCase();
-  const secure = scheme === 'https' || scheme === 'wss';
-  const hostPort = match[2];
 
   return {
     address: hostPort,

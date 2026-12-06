@@ -23,7 +23,12 @@ async function main() {
   const link = new KakaoLink(
     process.env.IRIS_URL ?? '127.0.0.1:3000',
     process.env.KAKAOLINK_APP_KEY,
-    process.env.KAKAOLINK_ORIGIN
+    process.env.KAKAOLINK_ORIGIN,
+    // Iris-EX 라면 접속 토큰(과 https:// 주소의 인증서 지문)을 여기에도 넘깁니다. upstream Iris 에서는 비워 둡니다
+    {
+      token: process.env.IRIS_TOKEN,
+      tlsFingerprint: process.env.IRIS_TLS_FINGERPRINT,
+    }
   );
 
   try {
