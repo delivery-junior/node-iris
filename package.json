@@ -61,9 +61,11 @@
     "typecheck": "tsc --noEmit",
     "typecheck:examples": "tsc -p examples/tsconfig.json",
     "test": "tsc -p test/tsconfig.json && node --require ts-node/register/transpile-only --test test/*.test.ts",
+    "coverage": "tsc -p test/tsconfig.json && node --enable-source-maps --require ts-node/register/transpile-only --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=lcov.info --experimental-test-coverage --test-coverage-exclude=\"test/**\" --test-coverage-exclude=\"node_modules/**\" --test-coverage-lines=80 test/*.test.ts",
     "watch": "tsc --watch",
     "lint": "eslint src",
-    "format": "prettier --write src/**/*.ts",
+    "format": "prettier --write \"src/**/*.ts\"",
+    "format:check": "prettier --check \"src/**/*.ts\"",
     "prepublishOnly": "npm run typecheck && npm run build",
     "check:docs": "node scripts/check-doc-samples.js"
   },

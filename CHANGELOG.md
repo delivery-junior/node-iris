@@ -2,6 +2,23 @@
 
 이 프로젝트는 [유의적 버전](https://semver.org/lang/ko/)을 따릅니다.
 
+## 다음 버전 (미배포)
+
+- 고침: 3900자를 넘는 긴 메시지(텍스트, 타입 1)의 본문을 내려받지 않던 문제. 첨부 검증이 멘션 목록만 인정해 `path` 가 든 첨부를 버렸습니다. 이제 `path` 가 있는 첨부를 그대로 두고 `message.ready` 에서 전체 본문을 받습니다.
+- 고침: `EventEmitter.once()` 로 등록한 핸들러가 한 번만이 아니라 매번 실행되던 문제.
+- 고침: `EventEmitter.removeAllListeners()` 를 인자 없이 부르면 아무것도 지우지 않던 문제.
+- 테스트: 모델(`Message`·`ChatContext`·`User`·`Avatar`·`Room`, 피드·첨부 판별), 유틸(`retry`·ID 변환·`Config`·`EventEmitter`·`Logger`), 데코레이터(`HasRole`·`HelpCommand`·`Throttle`·`AllowedRoom`·스케줄 메타데이터) 단위 테스트 추가 (`test/models.test.ts`, `test/utils.test.ts`, `test/decorators.test.ts`).
+- 고침 (`Bot`): 다중 연결 모드(`multiConnection: true`)에서 `stop()` 뒤에도 연결 통계 로깅 타이머(1분 간격)가 남아 프로세스가 끝나지 않던 문제를 고쳤습니다.
+- 고침 (`Bot`): 예약 메시지(`scheduleMessage`) 리스너를 `run()` 할 때마다 공유 스케줄러에 새로 등록해서, 봇을 멈췄다 다시 `run()` 하면 같은 예약 메시지가 두 번 이상 전송되고 `stop()` 한 봇도 계속 전송하던 문제를 고쳤습니다. 이제 봇마다 한 번만 등록하고, 멈춘 봇은 보내지 않습니다.
+- 고침 (`Bot`): 시작 중(Bootstrap 실행·봇 정보 조회·다중 연결 시작을 기다리는 동안)에 `stop()` 하면 무시되고 그 뒤 연결·통계 타이머가 시작되던 문제. 이제 `run()` 이 남은 시작 작업을 건너뛰고 끝납니다.
+- 테스트: 연결·재연결·연결 확인(ping)·다중 연결·메시지 큐·웹훅·이벤트 전달 단위 테스트 추가 (`test/connection.test.ts`, `queue.test.ts`, `webhook.test.ts`, `bot.test.ts`, `events.test.ts`). 127.0.0.1 의 가짜 Iris 서버(`test/fake-iris.ts`, HTTP + WebSocket)를 쓰며 외부 네트워크에는 연결하지 않습니다.
+- 개발: 커버리지를 `src/`(소스 맵) 기준으로 재고 `lcov.info` 를 만들어 Codecov 에 올립니다(OIDC, 토큰 없음). 줄 커버리지 80% 미만이면 CI 가 실패합니다(`--test-coverage-lines=80`). 모든 모듈을 불러오는 테스트(`test/all-modules.test.ts`)로 테스트가 닿지 않은 파일도 계산에 넣습니다. 줄 커버리지 50.8% → 95% 대.
+- 문서: README 에 CodeQL·Codecov·Node 버전·TypeScript 타입·npm provenance 배지. `GOVERNANCE.md` 연속성 절에 두 번째 메인테이너 계정(@delivery-jr-automate) 권한을 적었습니다.
+- 문서: 운영 방식(`GOVERNANCE.md`), 로드맵(`ROADMAP.md`), 행동 강령(`CODE_OF_CONDUCT.md`, Contributor Covenant 2.1),
+  구조(`docs/ARCHITECTURE.md`), 보안 요구 사항·보증(`docs/SECURITY-ASSURANCE.md`) 추가.
+  `CONTRIBUTING.md` 에 DCO 서명·코드 리뷰 기준·코딩 스타일, `SECURITY.md` 에 배포본 검증 방법(서명·출처 증명·재현 빌드) 추가.
+- 개발: CI 에서 Prettier 형식 검사(`format:check`)와 테스트 커버리지 측정(`coverage`, Node 내장) 실행. 형식만 맞춘 파일 5개.
+
 ## 1.8.2 — 버그 수정 + 속성 기반 테스트
 
 - `IrisAPI`: 주소 끝의 `/` 를 떼던 정규식(`/\/+$/`)을 반복문으로 바꿨습니다. `/` 가 아주 많이 반복된 입력에서 느려질 수 있다는 CodeQL 경고(`js/polynomial-redos`)를 고친 것으로, 결과는 같습니다.

@@ -216,6 +216,10 @@ function safeParseAttachment(
         if (validateMentionListAttachment(parsed)) {
           return parsed;
         }
+        // 3900자를 넘는 긴 메시지는 본문 위치(path)를 첨부로 보냄
+        if (parsed && typeof parsed === 'object' && 'path' in parsed) {
+          return parsed;
+        }
         return null;
 
       case 2: // PhotoChat

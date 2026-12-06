@@ -65,8 +65,7 @@ export class ProcessingError extends IrisError {
 export type AsyncFunction<T = any, R = any> = (input: T) => Promise<R>;
 export type SyncFunction<T = any, R = any> = (input: T) => R;
 export type ProcessingFunction<T = any, R = any> =
-  | AsyncFunction<T, R>
-  | SyncFunction<T, R>;
+  AsyncFunction<T, R> | SyncFunction<T, R>;
 
 // Event types (useful for porting event-driven Python code)
 export interface EventData {

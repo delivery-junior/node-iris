@@ -183,9 +183,7 @@ export type NormalChatAttachment = MentionListAttachment | null | '';
 export type PhotoChatAttachment = PhotoAttachment;
 export type MultiPhotoChatAttachment = MultiPhotoAttachment;
 export type EmoticonChatAttachment =
-  | BigEmoticonAttachment
-  | MobileEmoticonAttachment
-  | PCEmoticonAttachment;
+  BigEmoticonAttachment | MobileEmoticonAttachment | PCEmoticonAttachment;
 export type OldEmoticonChatAttachment = OldEmoticonAttachment;
 export type ReplyChatAttachment = ReplyAttachment;
 export type FileChatAttachment = FileAttachment;

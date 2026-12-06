@@ -1,0 +1,16 @@
+# Codecov 설정 — 커버리지는 CI(Node 24)의 `pnpm run coverage` 가 만든 lcov.info 로 올립니다.
+# 줄 80% 기준은 CI 에서도 따로 강제합니다 (`--test-coverage-lines=80`).
+coverage:
+  status:
+    project:
+      default:
+        target: 80%
+        threshold: 1%
+    patch:
+      default:
+        # 새로 바뀐 줄은 70% 이상 테스트
+        target: 70%
+        threshold: 5%
+comment:
+  layout: "diff, files"
+  require_changes: true
