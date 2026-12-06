@@ -1,0 +1,101 @@
+{
+  "name": "@delivery-junior/node-iris",
+  "version": "1.7.0",
+  "description": "Iris(카카오톡 봇 브리지)용 Node.js/TypeScript 봇 프레임워크 — irispy-client TypeScript 포트",
+  "keywords": [
+    "iris",
+    "irispy",
+    "irispy-client",
+    "kakaotalk",
+    "kakao",
+    "kakaolink",
+    "chatbot",
+    "bot",
+    "bot-framework",
+    "typescript",
+    "nodejs",
+    "korean"
+  ],
+  "homepage": "https://github.com/delivery-junior/node-iris#readme",
+  "bugs": {
+    "url": "https://github.com/delivery-junior/node-iris/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/delivery-junior/node-iris.git"
+  },
+  "license": "MIT",
+  "author": "딜리버리 막내",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "require": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist/**/*.js",
+    "dist/**/*.d.ts",
+    "dist/**/*.js.map",
+    "dist/**/*.d.ts.map",
+    "src/**/*.ts",
+    "!dist/**/__tests__/",
+    "!dist/**/*.test.*",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsc && node scripts/fix-dts-aliases.js",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
+    "typecheck": "tsc --noEmit",
+    "typecheck:examples": "tsc -p examples/tsconfig.json",
+    "test": "tsc -p test/tsconfig.json && node --require ts-node/register/transpile-only --test test/*.test.ts",
+    "watch": "tsc --watch",
+    "lint": "eslint src/**/*.ts",
+    "format": "prettier --write src/**/*.ts",
+    "prepublishOnly": "npm run typecheck && npm run build",
+    "check:docs": "node scripts/check-doc-samples.js"
+  },
+  "dependencies": {
+    "@types/node-cron": "^3.0.11",
+    "@types/ws": "^8.18.1",
+    "axios": "^1.12.2",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "got": "^11.8.6",
+    "lodash": "^4.17.21",
+    "lossless-json": "^4.2.0",
+    "module-alias": "^2.2.3",
+    "node-cron": "^4.2.1",
+    "sharp": "^0.34.4",
+    "tough-cookie": "^6.0.0",
+    "uuid": "^13.0.0",
+    "winston": "^3.18.3",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.3",
+    "@types/lodash": "^4.17.20",
+    "@types/module-alias": "^2.0.4",
+    "@types/node": "^22.18.8",
+    "@typescript-eslint/eslint-plugin": "^8.45.0",
+    "@typescript-eslint/parser": "^8.45.0",
+    "eslint": "^9.36.0",
+    "prettier": "^3.6.2",
+    "ts-node": "^10.9.2",
+    "tsconfig-paths": "^4.2.0",
+    "typescript": "^5.9.3"
+  },
+  "packageManager": "pnpm@11.25.0"
+}
