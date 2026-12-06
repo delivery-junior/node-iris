@@ -2,8 +2,11 @@
 
 이 프로젝트는 [유의적 버전](https://semver.org/lang/ko/)을 따릅니다.
 
-## 다음 버전 (미배포)
+## 1.8.3 — 버그 수정 7건 + 테스트 커버리지 99%
 
+공개 API 변화는 없습니다. 테스트를 늘리면서 찾은 버그(긴 메시지 본문, `once()`, `removeAllListeners()`, 다중 연결 `stop()`, 예약 메시지 중복, 시작 중 `stop()`, `retry`)를 고쳤습니다.
+
+- 의존성: `dotenv` 17 → 18 (이 패키지는 `config()` 만 써서 영향 없음, 로드 메시지가 stdout 대신 stderr 로 나감), `uuid` 13 → 14, 개발용 `eslint` 9 → 10. `got` 은 CommonJS 호환 때문에 11.x 를 유지합니다 (Dependabot 메이저 업데이트 제외).
 - 문서: `GOVERNANCE.md`·`CONTRIBUTING.md` 를 실제 운영에 맞춤 — 두 번째 메인테이너 계정(@delivery-jr-automate, 승인은 AI 자동 검토로 표시)을 역할 표에 넣고, `main` 보호 규칙(코드 오너 승인 1건, 마지막 push 뒤 승인, 스레드 해결, 필수 검사, 관리자도 우회 없음)을 적었습니다. `ROADMAP.md` 커버리지 항목(80% 기준 달성 → 유지), `docs/SECURITY-ASSURANCE.md` 의존성 감시 설명(npm audit → Dependabot 알림·보안 업데이트, Scorecard, CodeQL)을 고쳤습니다.
 - 고침: 3900자를 넘는 긴 메시지(텍스트, 타입 1)의 본문을 내려받지 않던 문제. 첨부 검증이 멘션 목록만 인정해 `path` 가 든 첨부를 버렸습니다. 이제 `path` 가 있는 첨부를 그대로 두고 `message.ready` 에서 전체 본문을 받습니다.
 - 고침: `EventEmitter.once()` 로 등록한 핸들러가 한 번만이 아니라 매번 실행되던 문제.
