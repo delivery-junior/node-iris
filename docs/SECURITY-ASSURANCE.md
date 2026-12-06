@@ -35,7 +35,7 @@
 | 카카오톡 사용자(봇이 있는 방의 누구나) | 임의의 텍스트·첨부·URL 을 담은 메시지 전송 | R1, R2. fast-check 속성 테스트로 파싱 불변식 확인 |
 | 같은 망의 공격자 | Iris API·웹훅에 위조 요청 | N1 로 문서화(사설망 전용). 웹훅 본문 크기 제한(50MB) |
 | 카카오 서버 응답 | 예상과 다른 응답·리다이렉트 | HTTPS + 인증서 검증, 리다이렉트는 `sharer.kakao.com` 기준으로만 조립 |
-| 공급망(의존성·빌드) | 악성 의존성, 배포본 변조 | lockfile, Dependabot, npm audit, Actions SHA 고정, OIDC 배포(토큰 없음), provenance |
+| 공급망(의존성·빌드) | 악성 의존성, 배포본 변조 | lockfile, Dependabot 알림·보안 업데이트, 주간 Dependabot 버전 업데이트, OpenSSF Scorecard, CodeQL, Actions SHA 고정, OIDC 배포(토큰 없음), provenance |
 
 ## 3. 신뢰 경계
 
@@ -67,7 +67,7 @@
 | 정수 정밀도 손실 | 64비트 ID 를 `lossless-json` 으로 파싱(속성 테스트) |
 | 처리 안 된 예외로 인한 DoS (CWE-248) | 라이브러리 내부 Promise 예외 로그 처리(1.8.2), 핸들러 예외 격리(R4). 사용자 코드의 detached Promise 는 제외 |
 | 비밀 노출 (CWE-798/532) | 저장소에 비밀 없음(GitHub secret scanning·push protection), 토큰은 메모리에만 |
-| 취약한 의존성 (CWE-1395) | Dependabot(주간)·npm audit·Scorecard, SECURITY.md 의 수정 기한 |
+| 취약한 의존성 (CWE-1395) | Dependabot 알림과 Dependabot 보안 업데이트(켜져 있음, 알려진 취약점이 생기면 수정 PR 자동 생성), 주간 Dependabot 버전 업데이트(npm·GitHub Actions), OpenSSF Scorecard(주간), CodeQL, SECURITY.md 의 수정 기한 |
 
 ## 6. 검증 방법
 
@@ -83,4 +83,5 @@ checked (long-message URLs host-allow-listed; profile images scheme-only, a docu
 no secrets in repo/logs; reproducible, provenance-attested releases) and explicit non-goals (N1–N5: the Iris API and
 webhook are unauthenticated plain HTTP and must stay on a private network; Iris is trusted; role decorators are not a
 security boundary). Sections 2–5 give the threat model, trust boundaries, how secure design principles are applied,
-and how common weaknesses (ReDoS, SSRF, path traversal, injection, DoS, secret leakage, vulnerable deps) are countered.
+and how common weaknesses (ReDoS, SSRF, path traversal, injection, DoS, secret leakage, vulnerable deps) are countered. Vulnerable dependencies are tracked with Dependabot alerts and
+Dependabot security updates (enabled), weekly Dependabot version updates, OpenSSF Scorecard and CodeQL.
