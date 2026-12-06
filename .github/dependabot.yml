@@ -20,3 +20,7 @@ updates:
       # 써도 타입 검사를 통과시키므로 22 라인에 고정합니다 (최소 지원 버전이 오르면 같이 올림).
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
+      # got 12 부터 ESM 전용이라 CommonJS 인 이 패키지에서 require 할 수 없습니다.
+      # 당분간 11.x 에 머뭅니다 (보안 패치인 11.x 의 minor/patch 는 계속 받음).
+      - dependency-name: 'got'
+        update-types: ['version-update:semver-major']
