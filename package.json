@@ -1,6 +1,6 @@
 {
   "name": "@delivery-junior/node-iris",
-  "version": "1.8.1",
+  "version": "1.8.2",
   "description": "Iris(카카오톡 봇 브리지)용 Node.js/TypeScript 봇 프레임워크 — irispy-client TypeScript 포트",
   "keywords": [
     "iris",
