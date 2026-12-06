@@ -7,6 +7,7 @@ import {
   commandRegistry,
   controllerPrefixStorage,
   decoratorMetadata,
+  getCurrentBot,
   getRegisteredCommands,
   methodPrefixStorage,
 } from './base';
@@ -105,9 +106,8 @@ export function HelpCommand(commands: string | string[]) {
     const originalMethod = descriptor.value;
 
     descriptor.value = async function (context: ChatContext) {
-      // Get bot instance for bot name
-      const { Bot } = await import('@/services/bot/Bot');
-      const bot = Bot.getInstance();
+      // Get bot instance for bot name (Bot 이 만들어질 때 등록한 현재 인스턴스)
+      const bot = getCurrentBot();
       const botName = bot?.name || '봇';
 
       // Generate help text from registered commands

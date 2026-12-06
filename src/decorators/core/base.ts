@@ -21,6 +21,18 @@ export function getGlobalDebugLogger(): Logger {
   return globalDebugLogger;
 }
 
+// HelpCommand 가 봇 이름을 읽는 현재 Bot. Bot 이 만들어질 때·멈출 때 직접 알려 줌
+// (decorators → Bot 을 import 하면 Bot → decorators 와 순환하므로 반대 방향으로 등록)
+let currentBot: { name?: string } | null = null;
+
+export function setCurrentBot(bot: { name?: string } | null): void {
+  currentBot = bot;
+}
+
+export function getCurrentBot(): { name?: string } | null {
+  return currentBot;
+}
+
 // Throttle storage for rate limiting
 export const throttleStorage = new Map<string, Map<string, number[]>>();
 

@@ -708,17 +708,17 @@ export class IrisAPI implements IIrisAPI {
     })();
 
     this.memberInflight.set(roomId, task);
+    let entry: MemberCacheEntry | null;
     try {
-      return await task;
+      entry = await task;
     } catch (error) {
-      if (error instanceof IrisApiError && error.status === 404) {
-        this.unsupported.add('roomMembers');
-        return null;
-      }
-      throw error;
+      if (!(error instanceof IrisApiError && error.status === 404)) throw error;
+      this.unsupported.add('roomMembers');
+      entry = null;
     } finally {
       this.memberInflight.delete(roomId);
     }
+    return entry;
   }
 
   /** 방의 오픈링크 정보. 오픈채팅이 아니면 null */

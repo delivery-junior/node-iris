@@ -191,3 +191,5 @@ export type VideoChatAttachment = VideoAttachment;
 export type AudioChatAttachment = AudioAttachment;
 export type MapChatAttachment = MapAttachment;
 export type ProfileChatAttachment = ProfileAttachment;
+
+// 이 파일은 타입만 선언합니다 (컴파일된 JS 에는 실행 코드가 없음).

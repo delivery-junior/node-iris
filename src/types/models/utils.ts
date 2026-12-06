@@ -219,73 +219,57 @@ export function getFeedLogMessage(msg: ParsedMessageType): string {
     return '[Unknown FeedType]';
   }
 
+  // case 값이 곧 feedType 이므로 각 case 에서 해당 피드 타입으로 좁혀 읽음
+  // (isInviteUserFeed 같은 판별 함수는 Number(feedType) === case 값이라 여기서는 늘 참)
   try {
     const feedType = msg.feedType;
 
     switch (feedType) {
-      case 1: // 사용자 초대
-        if (isInviteUserFeed(msg)) {
-          const memberNames = msg.members.map((m) => m.nickName).join(', ');
-          return `${msg.inviter.nickName}님이 ${memberNames}님을 초대했습니다. ()`;
-        }
-        break;
+      case 1: {
+        // 사용자 초대
+        const feed = msg as InviteUserFeedType;
+        const memberNames = feed.members.map((m) => m.nickName).join(', ');
+        return `${feed.inviter.nickName}님이 ${memberNames}님을 초대했습니다. ()`;
+      }
 
-      case 2: // 사용자 나감
-        if (isLeaveUserFeed(msg)) {
-          return msg.kicked
-            ? `${msg.member.nickName}님이 내보내기되었습니다. (KICKED)`
-            : `${msg.member.nickName}님이 나가셨습니다. ()`;
-        }
-        break;
+      case 2: {
+        // 사용자 나감
+        const feed = msg as LeaveUserFeedType;
+        return feed.kicked
+          ? `${feed.member.nickName}님이 내보내기되었습니다. (KICKED)`
+          : `${feed.member.nickName}님이 나가셨습니다. ()`;
+      }
 
-      case 4: // 오픈채팅 입장
-        if (isOpenChatJoinUserFeed(msg)) {
-          const joinNames = msg.members.map((m) => m.nickName).join(', ');
-          return `${joinNames}님이 입장하셨습니다.`;
-        }
-        break;
+      case 4: {
+        // 오픈채팅 입장
+        const feed = msg as OpenChatJoinUserFeedType;
+        const joinNames = feed.members.map((m) => m.nickName).join(', ');
+        return `${joinNames}님이 입장하셨습니다.`;
+      }
 
       case 6: // 오픈채팅 강퇴
-        if (isOpenChatKickedUserFeed(msg)) {
-          return `${msg.member.nickName}님이 내보내기되었습니다. (KICKED)`;
-        }
-        break;
+        return `${(msg as OpenChatKickedUserType).member.nickName}님이 내보내기되었습니다. (KICKED)`;
 
       case 11: // 매니저 임명
-        if (isOpenChatPromoteManagerFeed(msg)) {
-          return `${msg.member.nickName}님이 부방장(MANAGER)으로 임명되었습니다. (SYNCMEMT)`;
-        }
-        break;
+        return `${(msg as OpenChatPromoteManagerType).member.nickName}님이 부방장(MANAGER)으로 임명되었습니다. (SYNCMEMT)`;
 
       case 12: // 매니저 해제
-        if (isOpenChatDemoteManagerFeed(msg)) {
-          return `${msg.member.nickName}님의 부방장(MANAGER) 권한이 해제되었습니다. (SYNCMEMT)`;
-        }
-        break;
+        return `${(msg as OpenChatDemoteManagerType).member.nickName}님의 부방장(MANAGER) 권한이 해제되었습니다. (SYNCMEMT)`;
 
       case 14: // 메시지 삭제
-        if (isDeleteMessageFeed(msg)) {
-          return '메시지를 삭제되었습니다. (SYNCDLMSG)';
-        }
-        break;
+        return '메시지를 삭제되었습니다. (SYNCDLMSG)';
 
-      case 15: // 호스트 이전
-        if (isOpenChatHandOverHostFeed(msg)) {
-          return `방장(HOST)이/가 ${msg.prevHost.nickName}님에서 ${msg.newHost.nickName}님으로 변경되었습니다. ()`;
-        }
-        break;
+      case 15: {
+        // 호스트 이전
+        const feed = msg as OpenChatHandOverHostType;
+        return `방장(HOST)이/가 ${feed.prevHost.nickName}님에서 ${feed.newHost.nickName}님으로 변경되었습니다. ()`;
+      }
 
       case 25: // 관리자가 메시지 가림
-        if (isOpenChatAdminDeleteMessageFeed(msg)) {
-          return '관리자가 메시지를 가렸습니다. (SYNCMODMSG)';
-        }
-        break;
+        return '관리자가 메시지를 가렸습니다. (SYNCMODMSG)';
 
       case 26: // 메시지 숨김
-        if (isOpenChatHideMessageFeed(msg)) {
-          return '관리자가 메시지를 숨겨졌습니다. (SYNCREWR)';
-        }
-        break;
+        return '관리자가 메시지를 숨겨졌습니다. (SYNCREWR)';
 
       case 29: // 게시판 알림
         return '게시판 알림이 등록되었습니다. (FEED)';
@@ -293,12 +277,63 @@ export function getFeedLogMessage(msg: ParsedMessageType): string {
       default:
         return `[Unknown FeedType: ${feedType}]`;
     }
-
-    return `[Feed Message Processing Error: ${feedType}]`;
   } catch (error) {
     return `[Feed Message Parsing Error: ${JSON.stringify(msg)}]`;
   }
 }
+
+// 피드 구조 검증
+// userId는 숫자, 문자열, bigint 모두 허용
+const isValidUser = (user: any) =>
+  user &&
+  (typeof user.userId === 'string' ||
+    typeof user.userId === 'number' ||
+    typeof user.userId === 'bigint') &&
+  typeof user.nickName === 'string';
+
+const isValidLogId = (logId: any) =>
+  logId &&
+  (typeof logId === 'string' ||
+    typeof logId === 'number' ||
+    typeof logId === 'bigint');
+
+// 아는 feedType(FEED_TYPE_MAP 의 키)마다 구조 검증 함수 하나.
+// 키 목록이 FEED_TYPE_MAP 과 어긋나면 컴파일 오류가 나므로 빠진 feedType 이 없음
+const FEED_VALIDATORS: Record<
+  keyof typeof FEED_TYPE_MAP,
+  (parsed: any) => unknown
+> = {
+  // InviteUserFeedType
+  1: (parsed) =>
+    isValidUser(parsed.inviter) &&
+    Array.isArray(parsed.members) &&
+    parsed.members.every(isValidUser),
+  // LeaveUserFeedType
+  2: (parsed) => isValidUser(parsed.member),
+  // OpenChatJoinUserFeedType
+  4: (parsed) =>
+    Array.isArray(parsed.members) && parsed.members.every(isValidUser),
+  // OpenChatKickedUserType
+  6: (parsed) => isValidUser(parsed.member),
+  // OpenChatPromoteManagerType
+  11: (parsed) => isValidUser(parsed.member),
+  // OpenChatDemoteManagerType
+  12: (parsed) => isValidUser(parsed.member),
+  // DeleteMessageType
+  14: (parsed) =>
+    isValidLogId(parsed.logId) && typeof parsed.hidden === 'boolean',
+  // OpenChatHandOverHostType
+  15: (parsed) => isValidUser(parsed.newHost) && isValidUser(parsed.prevHost),
+  // OpenChatAdminDeleteMessageType
+  25: (parsed) => isValidLogId(parsed.logId),
+  // OpenChatHideMessageType
+  26: (parsed) =>
+    isValidLogId(parsed.logId) &&
+    typeof parsed.hidden === 'boolean' &&
+    Array.isArray(parsed.chatLogInfos),
+  // TalkBoardFeedType
+  29: (parsed) => !!parsed.link && typeof parsed.link === 'object',
+};
 
 // 메시지 파싱 함수
 export function safeParseMessage(message: string): ParsedMessageType {
@@ -342,7 +377,10 @@ export function safeParseMessage(message: string): ParsedMessageType {
 
       if (feedType in FEED_TYPE_MAP) {
         // 기본적인 구조 검증
-        const isValid = validateFeedStructure(normalizedParsed, feedType);
+        const isValid =
+          FEED_VALIDATORS[feedType as keyof typeof FEED_TYPE_MAP](
+            normalizedParsed
+          );
         if (isValid) {
           return normalizedParsed as ParsedMessageType;
         }
@@ -365,80 +403,5 @@ export function safeParseMessage(message: string): ParsedMessageType {
   } catch (error) {
     // JSON 파싱 실패 시 원본 문자열 반환
     return message;
-  }
-}
-
-// 피드 구조 검증 함수
-function validateFeedStructure(parsed: any, feedType: number): boolean {
-  try {
-    // userId는 숫자, 문자열, bigint 모두 허용
-    const isValidUser = (user: any) =>
-      user &&
-      (typeof user.userId === 'string' ||
-        typeof user.userId === 'number' ||
-        typeof user.userId === 'bigint') &&
-      typeof user.nickName === 'string';
-
-    switch (feedType) {
-      case 1: // InviteUserFeedType
-        return (
-          isValidUser(parsed.inviter) &&
-          Array.isArray(parsed.members) &&
-          parsed.members.every(isValidUser)
-        );
-
-      case 2: // LeaveUserFeedType
-        return isValidUser(parsed.member);
-
-      case 4: // OpenChatJoinUserFeedType
-        return (
-          Array.isArray(parsed.members) && parsed.members.every(isValidUser)
-        );
-
-      case 6: // OpenChatKickedUserType
-        return isValidUser(parsed.member);
-
-      case 11: // OpenChatPromoteManagerType
-      case 12: // OpenChatDemoteManagerType
-        return isValidUser(parsed.member);
-
-      case 14: // DeleteMessageType
-        return (
-          parsed.logId &&
-          (typeof parsed.logId === 'string' ||
-            typeof parsed.logId === 'number' ||
-            typeof parsed.logId === 'bigint') &&
-          typeof parsed.hidden === 'boolean'
-        );
-
-      case 15: // OpenChatHandOverHostType
-        return isValidUser(parsed.newHost) && isValidUser(parsed.prevHost);
-
-      case 25: // OpenChatAdminDeleteMessageType
-        return (
-          parsed.logId &&
-          (typeof parsed.logId === 'string' ||
-            typeof parsed.logId === 'number' ||
-            typeof parsed.logId === 'bigint')
-        );
-
-      case 29: // TalkBoardFeedType
-        return !!parsed.link && typeof parsed.link === 'object';
-
-      case 26: // OpenChatHideMessageType
-        return (
-          parsed.logId &&
-          (typeof parsed.logId === 'string' ||
-            typeof parsed.logId === 'number' ||
-            typeof parsed.logId === 'bigint') &&
-          typeof parsed.hidden === 'boolean' &&
-          Array.isArray(parsed.chatLogInfos)
-        );
-
-      default:
-        return false;
-    }
-  } catch (error) {
-    return false;
   }
 }

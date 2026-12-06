@@ -114,6 +114,7 @@ export {
   getScheduleMethods,
   getScheduleMessageMethods,
   getBootstrapMethods,
-  addContextToSchedule,
-  scheduleMessage,
 } from './core/batch';
+
+// 스케줄 메시지를 코드에서 직접 등록하는 함수
+export { addContextToSchedule, scheduleMessage } from './core/batch';
