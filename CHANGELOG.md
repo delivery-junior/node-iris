@@ -4,6 +4,7 @@
 
 ## 다음 버전 (미배포)
 
+- 문서: `GOVERNANCE.md`·`CONTRIBUTING.md` 를 실제 운영에 맞춤 — 두 번째 메인테이너 계정(@delivery-jr-automate, 승인은 AI 자동 검토로 표시)을 역할 표에 넣고, `main` 보호 규칙(코드 오너 승인 1건, 마지막 push 뒤 승인, 스레드 해결, 필수 검사, 관리자도 우회 없음)을 적었습니다. `ROADMAP.md` 커버리지 항목(80% 기준 달성 → 유지), `docs/SECURITY-ASSURANCE.md` 의존성 감시 설명(npm audit → Dependabot 알림·보안 업데이트, Scorecard, CodeQL)을 고쳤습니다.
 - 고침: 3900자를 넘는 긴 메시지(텍스트, 타입 1)의 본문을 내려받지 않던 문제. 첨부 검증이 멘션 목록만 인정해 `path` 가 든 첨부를 버렸습니다. 이제 `path` 가 있는 첨부를 그대로 두고 `message.ready` 에서 전체 본문을 받습니다.
 - 고침: `EventEmitter.once()` 로 등록한 핸들러가 한 번만이 아니라 매번 실행되던 문제.
 - 고침: `EventEmitter.removeAllListeners()` 를 인자 없이 부르면 아무것도 지우지 않던 문제.
