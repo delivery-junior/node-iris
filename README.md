@@ -258,7 +258,7 @@ async function main() {
 main();
 ```
 
-- **토큰**(`token`): 모든 HTTP 요청과 WebSocket 연결에 `Authorization: Bearer` 헤더로 보냅니다. 주소(쿼리)에 넣지 않고 로그에 남기지 않습니다.
+- **토큰**(`token`): 모든 HTTP 요청과 WebSocket 연결에 `Authorization: Bearer` 헤더로 보냅니다. 주소(쿼리)에 넣지 않고 로그에 남기지 않으며, 리디렉션을 따라가지 않습니다.
   토큰이 없거나 틀리면(401) `Iris token missing` / `Iris token rejected` 오류가 납니다. WebSocket 은 간격을 늘려 가며 계속 재시도하되 오류는 한 번만 알립니다.
 - **HTTPS**(`https://IP:PORT`): 데몬을 `IRIS_TLS=on` 으로 실행했을 때. 지문을 주지 않으면 일반 CA 검증을 하므로 자체 서명 인증서는 거절됩니다.
 - **인증서 지문**(`tlsFingerprint`): SHA-256 지문(`AB:CD:…`, 콜론 없이도 가능, 대소문자 무관)이 같은 인증서만 받아들입니다.

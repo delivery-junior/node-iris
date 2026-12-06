@@ -295,6 +295,34 @@ test('IrisAPI: 토큰을 모든 요청의 Authorization 헤더로 보내고 주�
   }
 });
 
+test('IrisAPI: 토큰을 보낼 때는 리디렉션을 따라가지 않는다 (토큰이 없으면 이전처럼 따라감)', async () => {
+  const iris = await startFakeIris({ token: TOKEN });
+  const other = await startFakeIris();
+  iris.routes.set('GET /config', () => ({
+    status: 302,
+    headers: { Location: `http://${other.address}/config` },
+  }));
+
+  const api = new IrisAPI(`http://${iris.address}`, { token: TOKEN });
+  await assert.rejects(api.getConfig(), (error: any) => {
+    assert.ok(error instanceof IrisApiError);
+    assert.equal(error.status, 302);
+    return true;
+  });
+  assert.equal(other.requests.length, 0, '다른 서버로 요청이 가지 않아야 함');
+
+  // 토큰이 없는 IrisAPI 는 axios 기본 동작 그대로
+  const open = await startFakeIris();
+  open.routes.set('GET /config', () => ({
+    status: 302,
+    headers: { Location: `http://${other.address}/config` },
+  }));
+  const plain = new IrisAPI(`http://${open.address}`);
+  assert.deepEqual(await plain.getConfig(), { bot_id: 999 });
+  assert.equal(other.requests.length, 1);
+  assert.equal(other.requests[0].headers.authorization, undefined);
+});
+
 test('IrisAPI: 401 은 토큰이 틀렸는지·없는지 알려 주는 IrisApiError 로 나온다', async () => {
   const iris = await startFakeIris({ token: TOKEN });
 

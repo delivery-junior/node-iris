@@ -154,6 +154,9 @@ export class IrisAPI implements IIrisAPI {
       transformResponse: [(data) => data],
       // 오류 응답의 message 를 읽기 위해 상태 코드는 직접 확인함
       validateStatus: () => true,
+      // 토큰을 보낼 때는 리디렉션을 따르지 않음 (Authorization 헤더가 다른 주소로 넘어가지 않게).
+      // Iris 는 API 를 리디렉션하지 않으며, 토큰이 없으면 이전과 같이 axios 기본값을 씀
+      ...(transport.hasToken ? { maxRedirects: 0 } : {}),
     });
   }
 
