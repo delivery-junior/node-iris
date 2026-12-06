@@ -173,6 +173,8 @@ export async function startFakeIris(
   });
   server.on('upgrade', (req, socket, head) => {
     upgrades.push({ url: req.url ?? '/', headers: req.headers });
+    // 클라이언트가 응답을 다 읽지 않고 끊으면 ECONNRESET 이 남. 처리되지 않은 오류가 되지 않게 받아 둠
+    socket.on('error', () => undefined);
     if (!authorized(req)) {
       socket.end(
         'HTTP/1.1 401 Unauthorized\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n' +
