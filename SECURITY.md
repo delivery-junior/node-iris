@@ -44,6 +44,10 @@ Git 태그 자체에는 아직 GPG/SSH 서명이 없습니다.
 
 라이브러리가 지키는 것과 사용자가 책임질 것, 위협 모델은 [docs/SECURITY-ASSURANCE.md](./docs/SECURITY-ASSURANCE.md) 에 있습니다.
 
+## 보안 검토
+
+수행한 보안 검토의 날짜·범위·방법·발견 사항은 [docs/SECURITY-REVIEW.md](./docs/SECURITY-REVIEW.md) 에 기록합니다(최근: 2026-12-06).
+
 ## 사용 시 주의
 
 - Iris HTTP API 와 웹훅 모드의 웹훅 서버에는 인증이 없습니다. 인터넷에 직접 노출하지 말고 사설망·VPN·터널 안에서만 쓰세요.
@@ -55,3 +59,4 @@ Git 태그 자체에는 아직 GPG/SSH 서명이 없습니다.
 [GitHub private vulnerability reporting](https://github.com/delivery-junior/node-iris/security/advisories/new),
 not in public issues. We acknowledge reports within 14 days, fix confirmed medium-or-higher issues within 60 days,
 and publish a GitHub Security Advisory (and list the GHSA/CVE in the changelog and release notes) after the fix is released.
+Security reviews are recorded in [docs/SECURITY-REVIEW.md](./docs/SECURITY-REVIEW.md) (latest: 2026-12-06).

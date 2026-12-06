@@ -75,6 +75,7 @@
 - 정적 분석: CodeQL(PR·main·주간), Codacy(PR), OpenSSF Scorecard(주간).
 - 동적 분석: fast-check 속성 기반 테스트(무작위 입력)를 CI 에서 매번 실행.
 - 이 문서는 보안 관련 동작을 바꾸는 PR 에서 함께 고칩니다. 마지막 검토: 2026-12 (메인테이너).
+- 보안 검토: 이 요구 사항과 신뢰 경계를 기준으로 한 코드 보안 검토 기록은 [SECURITY-REVIEW.md](./SECURITY-REVIEW.md) 에 있습니다(최근 2026-12-06).
 
 ---
 
@@ -84,4 +85,4 @@ no secrets in repo/logs; reproducible, provenance-attested releases) and explici
 webhook are unauthenticated plain HTTP and must stay on a private network; Iris is trusted; role decorators are not a
 security boundary). Sections 2–5 give the threat model, trust boundaries, how secure design principles are applied,
 and how common weaknesses (ReDoS, SSRF, path traversal, injection, DoS, secret leakage, vulnerable deps) are countered. Vulnerable dependencies are tracked with Dependabot alerts and
-Dependabot security updates (enabled), weekly Dependabot version updates, OpenSSF Scorecard and CodeQL.
+Dependabot security updates (enabled), weekly Dependabot version updates, OpenSSF Scorecard and CodeQL. The security review performed against these requirements is recorded in [SECURITY-REVIEW.md](./SECURITY-REVIEW.md) (latest: 2026-12-06).
