@@ -30,7 +30,7 @@ import type {
   IrisUserProfile,
   ResolveUserNameOptions,
 } from '@/types';
-import { parseIrisJson } from '@/utils';
+import { parseIrisJson, trimTrailingSlashes } from '@/utils';
 import { Logger } from '@/utils/logger';
 import axios, { AxiosInstance } from 'axios';
 import { promises as fs } from 'fs';
@@ -116,8 +116,10 @@ export class IrisAPI implements IIrisAPI {
   private unsupported = new Set<string>();
 
   constructor(irisEndpoint: string, options: IrisAPIOptions = {}) {
-    this.irisEndpoint = irisEndpoint.replace(/\/+$/, '');
+    this.irisEndpoint = trimTrailingSlashes(irisEndpoint);
     this.memberCacheTtlMs = options.memberCacheTtlMs ?? 30000;
+    // Semgrep rules_lgpl_javascript_ssrf_rule-node-ssrf 오탐: 봇을 만드는 개발자가 설정한 Iris 주소로만 요청
+    // nosemgrep
     this.httpClient = axios.create({
       baseURL: this.irisEndpoint,
       timeout: options.timeout ?? 30000,
@@ -1090,6 +1092,8 @@ export class IrisAPI implements IIrisAPI {
       }
       const dataUri = /^data:[^;,]*;base64,(.*)$/s.exec(input);
       if (dataUri) return dataUri[1];
+      // 개발자가 sendImage() 등에 넘긴 로컬 파일 경로 (문서화된 API)
+      // nosemgrep
       return (await fs.readFile(path.resolve(input))).toString('base64');
     }
     throw new Error(`Unsupported media input: ${typeof input}`);

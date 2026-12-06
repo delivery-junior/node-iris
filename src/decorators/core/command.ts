@@ -139,7 +139,7 @@ export function HelpCommand(commands: string | string[]) {
 
       // Collect all command groups and sort them
       const allCommandGroups: any[] = [];
-      for (const [methodKey, groupInfo] of commandGroups) {
+      for (const groupInfo of commandGroups.values()) {
         // Check if command has HasRole validator
         const roleValidator = (groupInfo.originalMethod as any).__roleValidator;
         const customRoleLabel = (groupInfo.originalMethod as any).__roleLabel;

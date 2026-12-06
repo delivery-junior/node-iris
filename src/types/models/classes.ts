@@ -174,7 +174,15 @@ export class Avatar {
       return null;
     }
 
+    // 프로필 이미지 URL 은 http(s) 만 받음 (file:, data: 등은 내려받지 않음)
+    if (!/^https?:\/\//i.test(url)) {
+      this._img = null;
+      return null;
+    }
+
     try {
+      // Semgrep rules_lgpl_javascript_ssrf_rule-node-ssrf 오탐: 카카오톡 DB 의 프로필 이미지 URL(http/https 만)
+      // nosemgrep
       const response = await axios.get(url, {
         responseType: 'arraybuffer',
         timeout: 15000,

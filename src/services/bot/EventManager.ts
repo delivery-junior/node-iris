@@ -2,7 +2,6 @@ import {
   allowsOwnMessage,
   debugDecoratorMetadata,
   decoratorMetadata,
-  getBatchControllers,
   getDecoratedMethods,
   getFullCommand,
   getMessageHandlers,
@@ -243,15 +242,6 @@ export class EventManager {
         senderName || 'Unknown',
         logMessage
       );
-
-      // Add context to all schedule tasks for batch processing
-      const batchControllers = getBatchControllers();
-      for (const [eventType, controllerClasses] of batchControllers) {
-        for (const controllerClass of controllerClasses) {
-          // This would need to be refactored to work with the new structure
-          // For now, keeping the original logic
-        }
-      }
 
       // Execute all OnMessage handlers first
       const messageHandlers = getMessageHandlers(controller);

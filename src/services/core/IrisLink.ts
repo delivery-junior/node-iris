@@ -75,6 +75,8 @@ class KakaoLinkAuthorizationProvider {
   }
 
   async getAuthorization(): Promise<string> {
+    // Semgrep rules_lgpl_javascript_ssrf_rule-node-ssrf 오탐: 개발자가 설정한 Iris 주소
+    // nosemgrep
     const response = await got.get(`${this.irisUrl}/aot`).json<any>();
     const aot = response.aot;
     const accessToken = `${aot.access_token}-${aot.d_id}`;
@@ -487,6 +489,8 @@ export class KakaoLink {
         v: KAKAOTALK_VERSION,
         os_version: ANDROID_SDK_VER,
         page: 'additional_auth_with_token',
+        // Semgrep hard-coded-tokens 오탐: 실행 중 받은 값(변수), 하드코딩된 토큰 아님
+        // nosemgrep
         additional_auth_token: twoFactorToken,
         close_on_completion: 'true',
         talk_tms_auth_type: 'from_service',
@@ -517,8 +521,12 @@ export class KakaoLink {
             os: 'android',
             v: KAKAOTALK_VERSION,
             webview_v: '2',
+            // Semgrep hard-coded-tokens 오탐: 실행 중 받은 값(변수), 하드코딩된 토큰 아님
+            // nosemgrep
             token: data['additionalAuthToken'],
             talk_tms_auth_type: 'from_service',
+            // Semgrep hard-coded-tokens 오탐: 실행 중 받은 값(변수), 하드코딩된 토큰 아님
+            // nosemgrep
             authenticity_token: csrf,
           },
         }

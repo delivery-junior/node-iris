@@ -20,7 +20,8 @@
 > WebSocket/HTTP. It is a TypeScript port of the Python [irispy-client](https://github.com/dolidolih/irispy-client)
 > with controllers, decorators (`@BotCommand`, `@HasRole`, `@Throttle`, …), scheduling, multi-device
 > connections and KakaoLink support. Install with `npm i @delivery-junior/node-iris`. The rest of the
-> documentation is in Korean.
+> documentation is in Korean, but issues, pull requests and security reports in English are welcome
+> (see [CONTRIBUTING.md](./CONTRIBUTING.md) and [SECURITY.md](./SECURITY.md)).
 
 **node-iris** 는 카카오톡 봇 브리지 [Iris](https://github.com/dolidolih/Iris) 에 붙어서 봇을 만드는
 Node.js(TypeScript) 라이브러리입니다. Python [irispy-client](https://github.com/dolidolih/irispy-client) 를

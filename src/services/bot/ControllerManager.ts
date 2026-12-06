@@ -65,7 +65,7 @@ export class ControllerManager {
         // Check if it's a batch controller
         const batchControllers = getBatchControllers();
         let isBatchController = false;
-        for (const [eventType, controllers] of batchControllers) {
+        for (const controllers of batchControllers.values()) {
           if (controllers.includes(ControllerClass)) {
             this.registerBatchController(controller);
             isBatchController = true;
@@ -79,7 +79,7 @@ export class ControllerManager {
         // Check if it's a bootstrap controller
         const bootstrapControllers = getBootstrapControllers();
         let isBootstrapController = false;
-        for (const [eventType, controllers] of bootstrapControllers) {
+        for (const controllers of bootstrapControllers.values()) {
           if (controllers.includes(ControllerClass)) {
             this.registerBootstrapController(controller);
             isBootstrapController = true;
@@ -191,7 +191,7 @@ export class ControllerManager {
 
     // Register batch controllers
     const batchControllers = getBatchControllers();
-    batchControllers.forEach((controllerClasses, eventType) => {
+    batchControllers.forEach((controllerClasses) => {
       controllerClasses.forEach((controllerClass) => {
         const controller = new controllerClass();
         this.registerBatchController(controller);
@@ -203,7 +203,7 @@ export class ControllerManager {
 
     // Register bootstrap controllers
     const bootstrapControllers = getBootstrapControllers();
-    bootstrapControllers.forEach((controllerClasses, eventType) => {
+    bootstrapControllers.forEach((controllerClasses) => {
       controllerClasses.forEach((controllerClass) => {
         const controller = new controllerClass();
         this.registerBootstrapController(controller);

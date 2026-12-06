@@ -517,7 +517,7 @@ export class MultiConnectionManager {
       this.healthCheckTimer = undefined;
     }
 
-    for (const [id, state] of this.connections) {
+    for (const state of this.connections.values()) {
       if (state.ws) {
         state.ws.close();
         state.ws = undefined;
