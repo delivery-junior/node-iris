@@ -4,10 +4,20 @@
  */
 import assert from 'node:assert/strict';
 import net from 'node:net';
-import { test } from 'node:test';
+import { afterEach, test } from 'node:test';
 import { IrisAPI, MultiConnectionManager } from '../dist';
 import { ConnectionManager } from '../dist/services/bot/ConnectionManager';
-import { chatFrame, freePort, startFakeIris, waitFor } from './fake-iris';
+import {
+  chatFrame,
+  cleanupAll,
+  freePort,
+  startFakeIris,
+  track,
+  waitFor,
+} from './fake-iris';
+
+// 단언이 실패해도 서버·연결이 남아 테스트 프로세스가 멈추지 않도록
+afterEach(cleanupAll);
 
 /** 로그를 출력하지 않고 기록만 하는 로거 */
 function quietLogger() {
@@ -34,10 +44,12 @@ function quietLogger() {
 test('ConnectionManager: 연결되면 봇 ID 를 받고, 채팅 프레임만 핸들러로 넘긴다', async () => {
   const iris = await startFakeIris({ botId: '12345678901234567890' });
   const logger = quietLogger();
-  const cm = new ConnectionManager(
-    iris.address,
-    new IrisAPI(`http://${iris.address}`),
-    logger
+  const cm = track(
+    new ConnectionManager(
+      iris.address,
+      new IrisAPI(`http://${iris.address}`),
+      logger
+    )
   );
   const received: any[] = [];
   cm.setMessageHandler(async (req) => {
@@ -71,11 +83,13 @@ test('ConnectionManager: 연결되면 봇 ID 를 받고, 채팅 프레임만 핸
 
 test('ConnectionManager: 서버가 끊으면 다시 연결하고 계속 메시지를 받는다', async () => {
   const iris = await startFakeIris();
-  const cm = new ConnectionManager(
-    iris.address,
-    new IrisAPI(`http://${iris.address}`),
-    quietLogger(),
-    { initialReconnectDelay: 20, maxReconnectDelay: 40, heartbeatInterval: 0 }
+  const cm = track(
+    new ConnectionManager(
+      iris.address,
+      new IrisAPI(`http://${iris.address}`),
+      quietLogger(),
+      { initialReconnectDelay: 20, maxReconnectDelay: 40, heartbeatInterval: 0 }
+    )
   );
   const received: string[] = [];
   cm.setMessageHandler(async (req) => {
@@ -103,11 +117,11 @@ test('ConnectionManager: maxReconnectAttempts 를 넘기면 마지막 오류를 
   const port = await freePort(); // 아무도 듣지 않는 포트
   const address = `127.0.0.1:${port}`;
   const logger = quietLogger();
-  const cm = new ConnectionManager(
-    address,
-    new IrisAPI(`http://${address}`),
-    logger,
-    { maxReconnectAttempts: 2, initialReconnectDelay: 5 }
+  const cm = track(
+    new ConnectionManager(address, new IrisAPI(`http://${address}`), logger, {
+      maxReconnectAttempts: 2,
+      initialReconnectDelay: 5,
+    })
   );
 
   await assert.rejects(cm.connectWithRetry(), /ECONNREFUSED/);
@@ -134,11 +148,13 @@ test('ConnectionManager: 봇 정보(/config) 조회에 실패하면 연결 실�
       ? { status: 500, body: { message: 'not ready' } }
       : { body: { bot_id: 7 } };
   });
-  const cm = new ConnectionManager(
-    iris.address,
-    new IrisAPI(`http://${iris.address}`),
-    quietLogger(),
-    { initialReconnectDelay: 10, heartbeatInterval: 0 }
+  const cm = track(
+    new ConnectionManager(
+      iris.address,
+      new IrisAPI(`http://${iris.address}`),
+      quietLogger(),
+      { initialReconnectDelay: 10, heartbeatInterval: 0 }
+    )
   );
 
   const running = cm.connectWithRetry();
@@ -161,11 +177,17 @@ test('ConnectionManager: 업그레이드 응답이 없으면 connectionTimeout �
   });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
   const address = `127.0.0.1:${(server.address() as net.AddressInfo).port}`;
-  const cm = new ConnectionManager(
-    address,
-    new IrisAPI(`http://${address}`),
-    quietLogger(),
-    { maxReconnectAttempts: 1, initialReconnectDelay: 1, connectionTimeout: 50 }
+  const cm = track(
+    new ConnectionManager(
+      address,
+      new IrisAPI(`http://${address}`),
+      quietLogger(),
+      {
+        maxReconnectAttempts: 1,
+        initialReconnectDelay: 1,
+        connectionTimeout: 50,
+      }
+    )
   );
 
   const started = Date.now();
@@ -180,11 +202,10 @@ test('ConnectionManager: 재연결 대기 중 close() 하면 바로 끝난다', 
   const port = await freePort();
   const address = `127.0.0.1:${port}`;
   const logger = quietLogger();
-  const cm = new ConnectionManager(
-    address,
-    new IrisAPI(`http://${address}`),
-    logger,
-    { initialReconnectDelay: 60_000 }
+  const cm = track(
+    new ConnectionManager(address, new IrisAPI(`http://${address}`), logger, {
+      initialReconnectDelay: 60_000,
+    })
   );
 
   const running = cm.connectWithRetry();
@@ -200,11 +221,13 @@ test('ConnectionManager: 재연결 대기 중 close() 하면 바로 끝난다', 
 test('ConnectionManager: ping 에 응답이 없으면 끊고 다시 연결한다', async () => {
   const iris = await startFakeIris({ autoPong: false });
   const logger = quietLogger();
-  const cm = new ConnectionManager(
-    iris.address,
-    new IrisAPI(`http://${iris.address}`),
-    logger,
-    { heartbeatInterval: 30, initialReconnectDelay: 10 }
+  const cm = track(
+    new ConnectionManager(
+      iris.address,
+      new IrisAPI(`http://${iris.address}`),
+      logger,
+      { heartbeatInterval: 30, initialReconnectDelay: 10 }
+    )
   );
 
   const running = cm.connectWithRetry();
@@ -222,11 +245,13 @@ test('ConnectionManager: ping 에 응답이 없으면 끊고 다시 연결한다
 
 test('ConnectionManager: ping 에 응답하면 연결을 유지한다', async () => {
   const iris = await startFakeIris();
-  const cm = new ConnectionManager(
-    iris.address,
-    new IrisAPI(`http://${iris.address}`),
-    quietLogger(),
-    { heartbeatInterval: 20 }
+  const cm = track(
+    new ConnectionManager(
+      iris.address,
+      new IrisAPI(`http://${iris.address}`),
+      quietLogger(),
+      { heartbeatInterval: 20 }
+    )
   );
   const running = cm.connectWithRetry();
   await waitFor(() => iris.sockets.size === 1);
@@ -239,10 +264,12 @@ test('ConnectionManager: ping 에 응답하면 연결을 유지한다', async ()
 
 test('ConnectionManager.initializeBotInfo: 성공하면 봇 ID 를, 실패하면 예외를 던진다', async () => {
   const iris = await startFakeIris({ botId: 42 });
-  const ok = new ConnectionManager(
-    iris.address,
-    new IrisAPI(`http://${iris.address}`),
-    quietLogger()
+  const ok = track(
+    new ConnectionManager(
+      iris.address,
+      new IrisAPI(`http://${iris.address}`),
+      quietLogger()
+    )
   );
   await ok.initializeBotInfo();
   assert.equal(ok.getBotId(), '42');
@@ -252,10 +279,12 @@ test('ConnectionManager.initializeBotInfo: 성공하면 봇 ID 를, 실패하면
     body: { message: 'down' },
   }));
   const logger = quietLogger();
-  const bad = new ConnectionManager(
-    iris.address,
-    new IrisAPI(`http://${iris.address}`),
-    logger
+  const bad = track(
+    new ConnectionManager(
+      iris.address,
+      new IrisAPI(`http://${iris.address}`),
+      logger
+    )
   );
   await assert.rejects(bad.initializeBotInfo(), /down/);
   assert.equal(bad.getBotId(), undefined);
@@ -270,9 +299,11 @@ test('ConnectionManager.initializeBotInfo: 성공하면 봇 ID 를, 실패하면
 test('MultiConnectionManager: 연결마다 봇 ID·API 를 따로 두고, 메시지에 연결 ID 를 붙인다', async () => {
   const a = await startFakeIris({ botId: 1 });
   const b = await startFakeIris({ botId: 2 });
-  const mcm = new MultiConnectionManager(quietLogger(), {
-    healthCheckInterval: 60_000,
-  });
+  const mcm = track(
+    new MultiConnectionManager(quietLogger(), {
+      healthCheckInterval: 60_000,
+    })
+  );
   mcm.addConnections([
     { id: 'a', url: `http://${a.address}/` },
     { id: 'b', url: `ws://${b.address}` },
@@ -324,9 +355,11 @@ test('MultiConnectionManager: 연결마다 봇 ID·API 를 따로 두고, 메시
 test('MultiConnectionManager: 핸들러 예외는 로그로 남기고 다음 메시지는 계속 받는다', async () => {
   const iris = await startFakeIris();
   const logger = quietLogger();
-  const mcm = new MultiConnectionManager(logger, {
-    healthCheckInterval: 60_000,
-  });
+  const mcm = track(
+    new MultiConnectionManager(logger, {
+      healthCheckInterval: 60_000,
+    })
+  );
   mcm.addConnection({ id: 'x', url: iris.address });
   let calls = 0;
   mcm.setMessageHandler(async () => {
@@ -347,10 +380,12 @@ test('MultiConnectionManager: 핸들러 예외는 로그로 남기고 다음 메
 test('MultiConnectionManager: 끊긴 연결은 혼자 다시 연결되고 다른 연결에는 영향이 없다', async () => {
   const a = await startFakeIris();
   const b = await startFakeIris();
-  const mcm = new MultiConnectionManager(quietLogger(), {
-    initialReconnectDelay: 10,
-    healthCheckInterval: 60_000,
-  });
+  const mcm = track(
+    new MultiConnectionManager(quietLogger(), {
+      initialReconnectDelay: 10,
+      healthCheckInterval: 60_000,
+    })
+  );
   mcm.addConnection({ id: 'a', url: a.address });
   mcm.addConnection({ id: 'b', url: b.address });
   const received: string[] = [];
@@ -384,11 +419,13 @@ test('MultiConnectionManager: 첫 시도가 실패해도 connectAll 은 돌아�
     ready ? { body: { bot_id: 5 } } : { status: 500, body: { error: 'boot' } }
   );
   const logger = quietLogger();
-  const mcm = new MultiConnectionManager(logger, {
-    maxReconnectAttempts: 1,
-    initialReconnectDelay: 5,
-    healthCheckInterval: 40,
-  });
+  const mcm = track(
+    new MultiConnectionManager(logger, {
+      maxReconnectAttempts: 1,
+      initialReconnectDelay: 5,
+      healthCheckInterval: 40,
+    })
+  );
   mcm.addConnection({ id: 'only', url: iris.address });
 
   await mcm.connectAll();
@@ -417,10 +454,12 @@ test('MultiConnectionManager: 첫 시도가 실패해도 connectAll 은 돌아�
 test('MultiConnectionManager: 헬스 체크 ping 에 응답이 없으면 끊고 다시 연결한다', async () => {
   const iris = await startFakeIris({ autoPong: false });
   const logger = quietLogger();
-  const mcm = new MultiConnectionManager(logger, {
-    initialReconnectDelay: 5,
-    healthCheckInterval: 30,
-  });
+  const mcm = track(
+    new MultiConnectionManager(logger, {
+      initialReconnectDelay: 5,
+      healthCheckInterval: 30,
+    })
+  );
   mcm.addConnection({ id: 'h', url: iris.address });
   await mcm.connectAll();
   await waitFor(() => iris.connections >= 2, 3000, 'reconnect');
@@ -436,10 +475,12 @@ test('MultiConnectionManager: 헬스 체크 ping 에 응답이 없으면 끊고 
 test('MultiConnectionManager: closeConnection 은 그 연결만 멈추고 restartConnection 으로 다시 연결한다', async () => {
   const a = await startFakeIris();
   const b = await startFakeIris();
-  const mcm = new MultiConnectionManager(quietLogger(), {
-    initialReconnectDelay: 5,
-    healthCheckInterval: 20,
-  });
+  const mcm = track(
+    new MultiConnectionManager(quietLogger(), {
+      initialReconnectDelay: 5,
+      healthCheckInterval: 20,
+    })
+  );
   mcm.addConnection({ id: 'a', url: a.address });
   mcm.addConnection({ id: 'b', url: b.address });
   await mcm.connectAll();
@@ -466,9 +507,11 @@ test('MultiConnectionManager: closeConnection 은 그 연결만 멈추고 restar
 test('MultiConnectionManager: 실행 중에 추가한 연결은 바로 접속한다', async () => {
   const a = await startFakeIris();
   const b = await startFakeIris({ botId: 'late' });
-  const mcm = new MultiConnectionManager(quietLogger(), {
-    healthCheckInterval: 60_000,
-  });
+  const mcm = track(
+    new MultiConnectionManager(quietLogger(), {
+      healthCheckInterval: 60_000,
+    })
+  );
   mcm.addConnection({ id: 'a', url: a.address });
   await mcm.connectAll();
   mcm.addConnection({ id: 'b', url: b.address });
@@ -484,7 +527,7 @@ test('MultiConnectionManager.initializeBotInfo: 실패한 연결은 로그만 �
   const bad = await startFakeIris();
   bad.routes.set('GET /config', () => ({ status: 500, body: {} }));
   const logger = quietLogger();
-  const mcm = new MultiConnectionManager(logger);
+  const mcm = track(new MultiConnectionManager(logger));
   mcm.addConnection({ id: 'bad', url: bad.address });
   mcm.addConnection({ id: 'ok', url: ok.address });
   await mcm.initializeBotInfo();

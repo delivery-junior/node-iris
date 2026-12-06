@@ -250,3 +250,38 @@ test('Bot.onEvent / off: 데코레이터로 등록한 핸들러와 직접 지운
   await running;
   await iris.close();
 });
+
+test('Bot: 시작 중(Bootstrap 실행 중)에 stop() 하면 run() 이 연결하지 않고 끝난다', async () => {
+  let release!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  let started = false;
+
+  @BootstrapController
+  class SlowSetup extends BaseController {
+    @Bootstrap(0)
+    async slow() {
+      started = true;
+      await gate;
+    }
+  }
+
+  const iris = await startFakeIris();
+  const bot = new Bot('StopEarlyBot', iris.address, {
+    logLevel: 'error',
+    autoRegisterControllers: false,
+  });
+  bot.registerControllers([SlowSetup]);
+  const running = bot.run();
+  await waitFor(() => started);
+  bot.stop();
+  release();
+  await running; // 이전에는 stop() 이 무시되어 계속 연결을 시도했음
+  await new Promise((r) => setTimeout(r, 100));
+  assert.equal(iris.sockets.size, 0);
+  assert.equal(
+    iris.requests.filter((r) => r.path === '/config').length,
+    0,
+    '봇 정보 조회도 하지 않음'
+  );
+  await iris.close();
+});

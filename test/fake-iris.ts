@@ -158,13 +158,36 @@ export async function startFakeIris(
       for (const ws of sockets) ws.terminate();
     },
     async close() {
+      live.delete(fake);
       for (const ws of sockets) ws.terminate();
       wss.close();
       server.closeAllConnections();
       await new Promise<void>((resolve) => server.close(() => resolve()));
     },
   };
+  live.add(fake);
   return fake;
+}
+
+/** 아직 닫히지 않은 가짜 서버 (테스트가 중간에 실패해도 정리할 수 있게) */
+const live = new Set<FakeIris>();
+/** 닫을 것 (연결 관리자 등) — track() 으로 등록 */
+const closables = new Set<{ close(): unknown }>();
+
+/** 테스트가 끝나면(실패해도) 닫을 객체를 등록하고 그대로 돌려줍니다 */
+export function track<T extends { close(): unknown }>(obj: T): T {
+  closables.add(obj);
+  return obj;
+}
+
+/**
+ * 등록한 객체와 남은 가짜 서버를 모두 닫습니다. 테스트 파일에서 afterEach 로 부릅니다.
+ * 정상 경로에서는 테스트가 직접 닫으므로 여기서는 할 일이 없습니다.
+ */
+export async function cleanupAll(): Promise<void> {
+  for (const c of closables) c.close();
+  closables.clear();
+  await Promise.all([...live].map((f) => f.close()));
 }
 
 /** 조건이 참이 될 때까지 기다립니다 (최대 timeoutMs) */

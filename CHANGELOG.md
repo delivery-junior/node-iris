@@ -10,6 +10,7 @@
 - 테스트: 모델(`Message`·`ChatContext`·`User`·`Avatar`·`Room`, 피드·첨부 판별), 유틸(`retry`·ID 변환·`Config`·`EventEmitter`·`Logger`), 데코레이터(`HasRole`·`HelpCommand`·`Throttle`·`AllowedRoom`·스케줄 메타데이터) 단위 테스트 추가 (`test/models.test.ts`, `test/utils.test.ts`, `test/decorators.test.ts`).
 - 고침 (`Bot`): 다중 연결 모드(`multiConnection: true`)에서 `stop()` 뒤에도 연결 통계 로깅 타이머(1분 간격)가 남아 프로세스가 끝나지 않던 문제를 고쳤습니다.
 - 고침 (`Bot`): 예약 메시지(`scheduleMessage`) 리스너를 `run()` 할 때마다 공유 스케줄러에 새로 등록해서, 봇을 멈췄다 다시 `run()` 하면 같은 예약 메시지가 두 번 이상 전송되고 `stop()` 한 봇도 계속 전송하던 문제를 고쳤습니다. 이제 봇마다 한 번만 등록하고, 멈춘 봇은 보내지 않습니다.
+- 고침 (`Bot`): 시작 중(Bootstrap 실행·봇 정보 조회·다중 연결 시작을 기다리는 동안)에 `stop()` 하면 무시되고 그 뒤 연결·통계 타이머가 시작되던 문제. 이제 `run()` 이 남은 시작 작업을 건너뛰고 끝납니다.
 - 테스트: 연결·재연결·연결 확인(ping)·다중 연결·메시지 큐·웹훅·이벤트 전달 단위 테스트 추가 (`test/connection.test.ts`, `queue.test.ts`, `webhook.test.ts`, `bot.test.ts`, `events.test.ts`). 127.0.0.1 의 가짜 Iris 서버(`test/fake-iris.ts`, HTTP + WebSocket)를 쓰며 외부 네트워크에는 연결하지 않습니다.
 - 문서: 운영 방식(`GOVERNANCE.md`), 로드맵(`ROADMAP.md`), 행동 강령(`CODE_OF_CONDUCT.md`, Contributor Covenant 2.1),
   구조(`docs/ARCHITECTURE.md`), 보안 요구 사항·보증(`docs/SECURITY-ASSURANCE.md`) 추가.

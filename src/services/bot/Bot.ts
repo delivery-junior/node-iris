@@ -92,6 +92,8 @@ export class Bot {
   private messageQueue?: AsyncMessageQueue;
   private statsTimer?: NodeJS.Timeout;
   private running = false;
+  /** run() 마다 늘고 stop() 에서도 늘어남. 시작 중에 stop() 되면 남은 시작 작업을 건너뜀 */
+  private runGeneration = 0;
   private scheduledMessageListenerAdded = false;
 
   // Configuration
@@ -444,6 +446,10 @@ export class Bot {
    * Start the bot and connect to Iris server
    */
   async run(): Promise<void> {
+    const generation = ++this.runGeneration;
+    // 시작 중(await 사이)에 stop() 이 불렸는지
+    const stoppedDuringStartup = () => generation !== this.runGeneration;
+
     // Run bootstrap handlers first
     try {
       this.logger.info('Running bootstrap handlers...');
@@ -451,6 +457,7 @@ export class Bot {
     } catch (error) {
       this.logger.error('Bootstrap error:', error);
     }
+    if (stoppedDuringStartup()) return;
 
     // Start batch scheduler
     this.batchScheduler.start();
@@ -504,6 +511,7 @@ export class Bot {
           this.messageProcessor.setBotId(botId);
         }
       }
+      if (stoppedDuringStartup()) return;
 
       // Start webhook server
       this.webhookManager.start();
@@ -518,6 +526,7 @@ export class Bot {
 
       // 모든 연결 시작 (첫 연결 시도가 끝나면 돌아옴, 재연결은 계속 유지됨)
       await this.multiConnectionManager.connectAll();
+      if (stoppedDuringStartup()) return;
 
       // 연결 상태 주기적 로깅
       this.logConnectionStats();
@@ -601,6 +610,7 @@ export class Bot {
    */
   stop(): void {
     this.running = false;
+    this.runGeneration++;
 
     // Stop batch scheduler
     this.batchScheduler.stop();
