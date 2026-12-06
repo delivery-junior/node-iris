@@ -55,6 +55,7 @@ TypeScript 로 옮기고, 컨트롤러·데코레이터·스케줄러·다중 �
 - [빠른 시작](#빠른-시작)
 - [핵심 개념](#핵심-개념)
 - [설정](#설정)
+- [Iris-EX 와 함께 쓰기](#iris-ex-와-함께-쓰기)
 - [답장 보내기](#답장-보내기)
 - [이미지·파일](#이미지파일)
 - [배치·스케줄](#배치스케줄)
@@ -212,7 +213,8 @@ bot.registerControllers([HelloController]);
 
 `new Bot(name, irisUrl, options)`
 
-- `irisUrl`: `IP:PORT` 또는 `HOST:PORT` (`http://`, `ws://`, 끝의 `/` 는 떼어 냄). 예: `127.0.0.1:3000`
+- `irisUrl`: `IP:PORT` 또는 `HOST:PORT`. 예: `127.0.0.1:3000`. 앞에 `http://` 를 붙여도 같고, `https://` 를 붙이면 HTTPS/WSS 로 접속합니다
+  ([Iris-EX](#iris-ex-와-함께-쓰기)). 경로나 계정 정보가 든 주소는 받지 않습니다.
 
 | 옵션 | 기본값 | 설명 |
 | --- | --- | --- |
@@ -229,9 +231,41 @@ bot.registerControllers([HelloController]);
 | `multiConnection`, `connections` | `false` | 여러 Iris 에 동시 연결 |
 | `httpMode`, `webhookPort`, `webhookPath` | `false`, `3001`, `/webhook/message` | WebSocket 대신 HTTP 웹훅으로 이벤트 받기 |
 | `bannedUsers` | `BANNED_USERS` 환경 변수, 없으면 빈 목록 | `@IsNotBanned` 가 막을 사용자 ID. 빈 목록 = 아무도 막지 않음 |
+| `token`, `tlsFingerprint` | | Iris-EX 접속 토큰, 인증서 지문 ([Iris-EX 와 함께 쓰기](#iris-ex-와-함께-쓰기)) |
 
 환경 변수는 라이브러리가 강제하지 않습니다. 예제와 생성기는 `IRIS_URL` 을 씁니다
 ([.env.example](./.env.example)).
+
+## Iris-EX 와 함께 쓰기
+
+[Iris-EX](https://github.com/delivery-junior/iris-ex) 는 모든 요청에 토큰을 요구하고 HTTPS/WSS 로 열 수 있는 Iris fork 입니다.
+upstream Iris 를 쓴다면 아래 옵션 없이 지금까지와 똑같이 동작합니다.
+
+```ts
+import { Bot } from '@delivery-junior/node-iris';
+
+const bot = new Bot('MyBot', process.env.IRIS_URL ?? 'https://127.0.0.1:3000', {
+  token: process.env.IRIS_TOKEN, // 기기의 /data/local/tmp/Iris.work/token
+  tlsFingerprint: process.env.IRIS_TLS_FINGERPRINT, // 자체 서명 인증서일 때: /ex/info 의 tls.fingerprint_sha256
+});
+
+async function main() {
+  const info = await bot.getServerInfo(); // GET /ex/info. upstream Iris 면 null
+  console.log(info?.version, info?.realtime?.mode);
+  await bot.run();
+}
+
+main();
+```
+
+- **토큰**(`token`): 모든 HTTP 요청과 WebSocket 연결에 `Authorization: Bearer` 헤더로 보냅니다. 주소(쿼리)에 넣지 않고 로그에 남기지 않으며, 리디렉션을 따라가지 않습니다.
+  토큰이 없거나 틀리면(401) `Iris token missing` / `Iris token rejected` 오류가 납니다. WebSocket 은 간격을 늘려 가며 계속 재시도하되 오류는 한 번만 알립니다.
+- **HTTPS**(`https://IP:PORT`): 데몬을 `IRIS_TLS=on` 으로 실행했을 때. 지문을 주지 않으면 일반 CA 검증을 하므로 자체 서명 인증서는 거절됩니다.
+- **인증서 지문**(`tlsFingerprint`): SHA-256 지문(`AB:CD:…`, 콜론 없이도 가능, 대소문자 무관)이 같은 인증서만 받아들입니다.
+  지문이 다르면 요청을 보내기 전에 연결을 끊습니다. 검증을 끄는 옵션은 없습니다. `https://` 주소에서만 쓸 수 있습니다.
+- 다중 연결의 `connections` 는 `{ id, url, token, tlsFingerprint }` 로 연결마다 따로 적습니다(봇의 `token` 을 물려받지 않음).
+- `IrisAPI`·`KakaoLink` 는 `Bot` 의 옵션을 물려받지 않습니다. 직접 만들 때 `new IrisAPI('https://IP:PORT', { token, tlsFingerprint })`,
+  `new KakaoLink(irisUrl, appKey, origin, { token, tlsFingerprint })` 처럼 넘기세요(카카오링크의 `/aot` 요청에 필요).
 
 ## 답장 보내기
 
@@ -310,7 +344,7 @@ scheduleMessage('reminder-1', '<room-id>', '회의 10분 전입니다', Date.now
 - 컨트롤러 메서드와 `bot.on()` 핸들러에서 난 예외(시간 초과 포함)는 로그로 남고, `error` 이벤트
   (`bot.on('error')`, `@ErrorController`)로 `ErrorContext` 가 전달됩니다. 다른 핸들러는 계속 실행됩니다.
 - `error` 처리기 안에서 다시 난 예외는 로그로만 남기고 `error` 로 다시 보내지 않습니다(무한 반복 없음).
-- Iris 가 오류를 돌려주면 `IrisApiError`(`status`, `endpoint`, `body`)를 던집니다.
+- Iris 가 오류를 돌려주면 `IrisApiError`(`status`, `endpoint`, `body`)를 던집니다. Iris-EX 의 토큰 오류는 `status` 가 401 입니다.
 
 ```ts
 import { Bot, ErrorContext, IrisApiError } from '@delivery-junior/node-iris';

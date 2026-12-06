@@ -44,7 +44,8 @@ const bot = new Bot('MyBot', process.env.IRIS_URL ?? '127.0.0.1:3000', {
 bot.addConnection({ id: 'phone-4', url: '127.0.0.1:3003' });
 ```
 
-- `ConnectionConfig`: `{ id, url, enabled?, priority? }`
+- `ConnectionConfig`: `{ id, url, enabled?, priority?, token?, tlsFingerprint? }`. `token`·`tlsFingerprint` 는
+  [Iris-EX](../README.md#iris-ex-와-함께-쓰기)용이며 연결마다 따로 적습니다(봇의 `token` 을 다른 Iris 로 보내지 않음).
 - 메시지가 들어온 연결은 `context.connectionId` 로 알 수 있고, `context.reply()` 등은
   **그 연결의 Iris** 로 나갑니다.
 - `bot.api` 는 항상 `default` 연결입니다. 예약 메시지도 `default` 로 나갑니다.

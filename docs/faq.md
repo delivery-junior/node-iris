@@ -4,7 +4,15 @@
 
 **`Iris endpoint Address must be in IP:PORT format` 오류가 나요.**
 `new Bot()` 의 두 번째 인자는 `127.0.0.1:3000` 처럼 `IP:PORT`(또는 `HOST:PORT`) 형식이어야 합니다.
-`http://` 는 붙여도 떼어 내지만, 포트가 없거나 경로(`/ws`)가 붙으면 안 됩니다.
+`http://`·`https://` 는 붙여도 되지만, 포트가 없거나 경로(`/ws`)가 붙으면 안 됩니다.
+
+**`Iris token missing (HTTP 401)` / `Iris token rejected (HTTP 401)` 오류가 나요.**
+데몬이 [Iris-EX](../README.md#iris-ex-와-함께-쓰기) 라서 토큰이 필요합니다. `new Bot(name, url, { token })` 에 기기의 토큰
+(`/data/local/tmp/Iris.work/token`)을 넣으세요. `rejected` 는 보낸 토큰이 데몬의 것과 다르다는 뜻입니다.
+
+**`Iris TLS certificate fingerprint mismatch` 오류가 나요.**
+`tlsFingerprint` 가 서버 인증서와 다릅니다. 데몬이 인증서를 새로 만들었다면 `/ex/info` 의 `tls.fingerprint_sha256` 을 다시 확인하세요.
+확인 없이 오류 메시지의 값을 그대로 옮겨 적으면 지문을 고정하는 의미가 없습니다.
 
 **연결이 안 되고 재연결 로그만 계속 나와요.**
 - `curl http://<IRIS_URL>/config` 가 응답하는지 확인하세요. 응답이 없으면 Iris 가 꺼져 있거나 포트가 막힌 것입니다.
@@ -12,7 +20,8 @@
 - 봇은 연결될 때까지 계속 재시도합니다. 횟수를 제한하려면 `connectionOptions.maxReconnectAttempts`.
 
 **Iris 포트를 외부에 열어도 되나요?**
-안 됩니다. Iris HTTP API 는 인증 없이 메시지 전송·DB 조회·로그 삭제까지 할 수 있습니다.
+안 됩니다. upstream Iris 의 HTTP API 는 인증 없이 메시지 전송·DB 조회·로그 삭제까지 할 수 있습니다
+(Iris-EX 는 토큰과 HTTPS 를 지원하지만 그래도 필요한 곳에만 여세요).
 같은 기기·사설망·VPN·SSH 터널 안에서만 접근하게 하세요. 웹훅 모드의 웹훅 서버도 마찬가지입니다.
 
 ## 명령어·핸들러

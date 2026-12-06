@@ -4,6 +4,12 @@
 
 import WebSocket = require('ws');
 import { IrisAPI } from '@/services/core/IrisAPI';
+import {
+  IrisAuthError,
+  IrisEndpoint,
+  isUnauthorizedError,
+  resolveIrisEndpoint,
+} from '@/services/core/IrisEndpoint';
 import { IrisRequest } from '@/types/models/base';
 import { safeJsonParseWithReviver } from '@/utils';
 import { Logger } from '@/utils/logger';
@@ -59,7 +65,9 @@ export class ConnectionManager {
   private ws?: WebSocket;
   private reconnectAttempts = 0;
   private logger: Logger;
-  private irisWsEndpoint: string;
+  private endpoint: IrisEndpoint;
+  /** 토큰 거절(401)을 이미 알렸는지. 같은 오류를 재시도마다 되풀이해 적지 않음 */
+  private authFailureLogged = false;
   private api: IrisAPI;
   private botId?: string;
   private maxReconnectAttempts: number;
@@ -73,12 +81,13 @@ export class ConnectionManager {
   private onMessageCallback?: (data: IrisRequest) => Promise<void>;
 
   constructor(
-    irisUrl: string,
+    irisUrl: string | IrisEndpoint,
     api: IrisAPI,
     logger: Logger,
     options: ConnectionManagerOptions = {}
   ) {
-    this.irisWsEndpoint = `ws://${irisUrl}/ws`;
+    this.endpoint =
+      typeof irisUrl === 'string' ? resolveIrisEndpoint(irisUrl) : irisUrl;
     this.api = api;
     this.logger = logger;
     this.maxReconnectAttempts =
@@ -117,6 +126,7 @@ export class ConnectionManager {
 
         // Reset reconnect attempts on successful connection
         this.reconnectAttempts = 0;
+        this.authFailureLogged = false;
 
         // Wait for the connection to close
         await this.waitForDisconnection();
@@ -125,7 +135,14 @@ export class ConnectionManager {
         this.logger.warn('Connection lost. Attempting to reconnect...');
       } catch (error) {
         if (this.stopped) break;
-        this.logger.error('Connection error', error);
+        // 토큰 거절(401)은 고치기 전까지 계속 실패하므로 처음 한 번만 오류로 알림 (재시도 간격은 그대로 늘어남)
+        const unauthorized = isUnauthorizedError(error);
+        if (unauthorized && this.authFailureLogged) {
+          this.logger.debug('Connection error (Iris token still rejected)');
+        } else {
+          this.logger.error('Connection error', error);
+        }
+        this.authFailureLogged = unauthorized;
 
         if (this.reconnectAttempts >= this.maxReconnectAttempts) {
           this.logger.error('Maximum reconnect attempts reached. Stopping.');
@@ -150,10 +167,15 @@ export class ConnectionManager {
    */
   private async connect(): Promise<void> {
     return new Promise((resolve, reject) => {
-      const ws = new WebSocket(this.irisWsEndpoint);
+      // 토큰은 주소가 아니라 핸드셰이크 헤더로 보냄. 지문을 고정했으면 지문을 확인한 연결만 씀
+      const ws = new WebSocket(this.endpoint.wsUrl, {
+        headers: this.endpoint.headers,
+        agent: this.endpoint.tls.agent,
+      });
       this.ws = ws;
 
       let settled = false;
+      let rejected = false;
       const fail = (error: Error) => {
         clearTimeout(connectTimeout);
         if (settled) return;
@@ -202,7 +224,19 @@ export class ConnectionManager {
         }
       });
 
+      // 업그레이드 대신 HTTP 응답이 온 경우 (Iris-EX: 토큰이 없거나 틀리면 401)
+      ws.on('unexpected-response', (_request, response) => {
+        rejected = true;
+        fail(
+          response.statusCode === 401
+            ? new IrisAuthError(this.endpoint.hasToken)
+            : new Error(`Unexpected server response: ${response.statusCode}`)
+        );
+      });
+
       ws.on('error', (error: Error) => {
+        // 위에서 연결을 끊으면서 난 오류는 이미 알렸음
+        if (rejected) return;
         if (settled) {
           this.logger.warn('WebSocket error:', error);
           return;

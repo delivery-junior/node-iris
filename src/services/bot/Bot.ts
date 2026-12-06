@@ -15,6 +15,11 @@ import {
   ScheduledMessage,
 } from '@/services/core/BatchScheduler';
 import { IrisAPI } from '@/services/core/IrisAPI';
+import {
+  IrisEndpoint,
+  resolveIrisEndpoint,
+} from '@/services/core/IrisEndpoint';
+import type { IrisServerInfo } from '@/types';
 import { IrisRequest } from '@/types/models/base';
 import { EventEmitter, EventEmitterOptions } from '@/utils/event-emitter';
 import { Logger } from '@/utils/logger';
@@ -41,6 +46,19 @@ export interface BotOptions {
   webhookPort?: number; // 웹훅 서버 포트 (기본: 3001)
   webhookPath?: string; // 웹훅 엔드포인트 경로 (기본: /webhook/message)
   logLevel?: 'error' | 'warn' | 'info' | 'debug'; // 로그 레벨 설정
+
+  /**
+   * Iris-EX 접속 토큰. 모든 HTTP 요청과 WebSocket 연결에 `Authorization: Bearer` 헤더로 보냅니다
+   * (주소에 넣지 않고 로그에 남기지 않음). upstream Iris 에는 지정하지 않습니다.
+   * 다중 연결의 `connections` 에는 적용되지 않으므로 연결마다 따로 적습니다.
+   */
+  token?: string;
+  /**
+   * `https://` 주소로 접속할 때 받아들일 서버 인증서의 SHA-256 지문 (`AB:CD:…`, 콜론 없이도 가능, 대소문자 무관).
+   * Iris-EX 의 자체 서명 인증서용이며 `GET /ex/info` 의 `tls.fingerprint_sha256` 값입니다.
+   * 지문이 다르면 연결하지 않습니다. 지정하지 않으면 일반 CA 검증을 합니다.
+   */
+  tlsFingerprint?: string;
 
   // 다중 연결 옵션
   multiConnection?: boolean; // 다중 연결 모드 활성화
@@ -85,6 +103,7 @@ export class Bot {
   public api: IrisAPI;
   public name: string;
   private irisUrl: string;
+  private endpoint: IrisEndpoint;
 
   // Managers
   private connectionManager!: ConnectionManager;
@@ -172,20 +191,15 @@ export class Bot {
     // 메시지 큐 사용 여부 (기본: true)
     this.useMessageQueue = options.useMessageQueue ?? true;
 
-    // Clean up the URL similar to Python implementation
-    this.irisUrl = irisUrl
-      .replace(/^https?:\/\//, '')
-      .replace(/^wss?:\/\//, '')
-      .replace(/\/$/, '');
+    // 주소 형식 확인 (IP:PORT 또는 HOST:PORT, 앞에 http:// · https:// 가능) + 토큰·인증서 지문
+    const endpointOptions = {
+      token: options.token,
+      tlsFingerprint: options.tlsFingerprint,
+    };
+    this.endpoint = resolveIrisEndpoint(irisUrl, endpointOptions);
+    this.irisUrl = this.endpoint.address;
 
-    // Validate URL format (IP:PORT 또는 HOST:PORT)
-    if (!/^[A-Za-z0-9.-]+:\d{1,5}$/.test(this.irisUrl)) {
-      throw new Error(
-        'Iris endpoint Address must be in IP:PORT format. ex) 127.0.0.1:3000'
-      );
-    }
-
-    this.api = new IrisAPI(`http://${this.irisUrl}`);
+    this.api = new IrisAPI(this.endpoint.httpBase, endpointOptions);
 
     // Initialize managers
     this.initializeManagers(options);
@@ -215,7 +229,7 @@ export class Bot {
 
     // Initialize ConnectionManager (단일 연결용)
     this.connectionManager = new ConnectionManager(
-      this.irisUrl,
+      this.endpoint,
       this.api,
       this.logger,
       options.connectionOptions
@@ -231,7 +245,9 @@ export class Bot {
       // 기본 연결 추가
       this.multiConnectionManager.addConnection({
         id: 'default',
-        url: this.irisUrl,
+        url: this.endpoint.httpBase,
+        token: options.token,
+        tlsFingerprint: options.tlsFingerprint,
       });
 
       // 추가 연결 설정이 있으면 추가
@@ -309,6 +325,14 @@ export class Bot {
       if (botId) return botId;
     }
     return this.connectionManager.getBotId();
+  }
+
+  /**
+   * Iris-EX 서버 정보 (`GET /ex/info`: 버전, 인증·TLS 상태, 실시간 감지 방식).
+   * upstream Iris 처럼 이 엔드포인트가 없는 서버면 null. 필요할 때 직접 부르며, 시작할 때 자동으로 부르지 않습니다.
+   */
+  getServerInfo(): Promise<IrisServerInfo | null> {
+    return this.api.getServerInfo();
   }
 
   /**

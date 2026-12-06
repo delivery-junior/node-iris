@@ -4,25 +4,41 @@
  * (모든 ID·이름은 임의의 예시 값입니다.)
  */
 import http from 'node:http';
+import https from 'node:https';
 import type { AddressInfo } from 'node:net';
 import WebSocket, { WebSocketServer } from 'ws';
+import { selfSignedCertificate } from './self-signed';
 
 export interface RecordedRequest {
   method: string;
   path: string;
   body: any;
+  /** 요청 주소 그대로 (쿼리 포함) */
+  url: string;
+  headers: http.IncomingHttpHeaders;
 }
 
 export type Route = (
   body: any,
   req: http.IncomingMessage
-) => { status?: number; body?: unknown; raw?: string } | undefined;
+) =>
+  | {
+      status?: number;
+      body?: unknown;
+      raw?: string;
+      headers?: Record<string, string>;
+    }
+  | undefined;
 
 export interface FakeIris {
   /** "127.0.0.1:PORT" */
   address: string;
   port: number;
+  /** tls 옵션을 켰을 때 서버 인증서의 SHA-256 지문 ("AB:CD:…") */
+  fingerprint?: string;
   requests: RecordedRequest[];
+  /** WebSocket 업그레이드 요청 (거절한 것 포함) */
+  upgrades: Array<{ url: string; headers: http.IncomingHttpHeaders }>;
   /** 지금 연결된 WebSocket 클라이언트 */
   sockets: Set<WebSocket>;
   /** 지금까지 맺어진 WebSocket 연결 수 */
@@ -73,6 +89,10 @@ export async function startFakeIris(
     acceptWs?: boolean;
     /** false 면 ping 에 응답하지 않음 (조용히 끊긴 연결 흉내) */
     autoPong?: boolean;
+    /** Iris-EX 흉내: 이 토큰이 Authorization: Bearer 로 오지 않으면 401 (/healthz 제외) */
+    token?: string;
+    /** Iris-EX 흉내: 실행할 때 만든 자체 서명 인증서로 HTTPS/WSS 를 엽니다 */
+    tls?: boolean;
   } = {}
 ): Promise<FakeIris> {
   const requests: RecordedRequest[] = [];
@@ -80,7 +100,13 @@ export async function startFakeIris(
   const sockets = new Set<WebSocket>();
   let waiters: Array<(ws: WebSocket) => void> = [];
 
-  const server = http.createServer((req, res) => {
+  const authorized = (req: http.IncomingMessage) =>
+    options.token === undefined ||
+    req.headers.authorization === `Bearer ${options.token}`;
+  const upgrades: FakeIris['upgrades'] = [];
+  const certificate = options.tls ? selfSignedCertificate() : undefined;
+
+  const handler: http.RequestListener = (req, res) => {
     const chunks: Buffer[] = [];
     req.on('data', (c) => chunks.push(c));
     req.on('end', () => {
@@ -92,7 +118,24 @@ export async function startFakeIris(
         body = text;
       }
       const path = (req.url ?? '/').split('?')[0];
-      requests.push({ method: req.method ?? 'GET', path, body });
+      requests.push({
+        method: req.method ?? 'GET',
+        path,
+        body,
+        url: req.url ?? '/',
+        headers: req.headers,
+      });
+
+      if (path === '/healthz') {
+        res.end('ok');
+        return;
+      }
+      if (!authorized(req)) {
+        res.statusCode = 401;
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify({ status: false, message: 'unauthorized' }));
+        return;
+      }
 
       // 테스트가 routes 에 직접 넣은 함수만 부름 (없거나 함수가 아니면 기본 응답)
       const route = routes.get(`${req.method} ${path}`);
@@ -100,6 +143,9 @@ export async function startFakeIris(
       res.setHeader('Content-Type', 'application/json');
       if (result) {
         res.statusCode = result.status ?? 200;
+        for (const [name, value] of Object.entries(result.headers ?? {})) {
+          res.setHeader(name, value);
+        }
         res.end(result.raw ?? JSON.stringify(result.body ?? {}));
         return;
       }
@@ -113,13 +159,29 @@ export async function startFakeIris(
       }
       res.end(JSON.stringify({ success: true }));
     });
-  });
+  };
+  const server: http.Server | https.Server = certificate
+    ? https.createServer(
+        { key: certificate.key, cert: certificate.cert },
+        handler
+      )
+    : http.createServer(handler);
 
   const wss = new WebSocketServer({
     noServer: true,
     autoPong: options.autoPong ?? true,
   });
   server.on('upgrade', (req, socket, head) => {
+    upgrades.push({ url: req.url ?? '/', headers: req.headers });
+    // 클라이언트가 응답을 다 읽지 않고 끊으면 ECONNRESET 이 남. 처리되지 않은 오류가 되지 않게 받아 둠
+    socket.on('error', () => undefined);
+    if (!authorized(req)) {
+      socket.end(
+        'HTTP/1.1 401 Unauthorized\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n' +
+          '{"status":false,"message":"unauthorized"}'
+      );
+      return;
+    }
     if (options.acceptWs === false || req.url !== '/ws') {
       socket.destroy();
       return;
@@ -142,7 +204,9 @@ export async function startFakeIris(
   const fake: FakeIris = {
     address: `127.0.0.1:${port}`,
     port,
+    fingerprint: certificate?.fingerprint,
     requests,
+    upgrades,
     sockets,
     connections: 0,
     botId: options.botId ?? 999,

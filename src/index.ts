@@ -14,6 +14,8 @@ export type {
 } from './services/core/BatchScheduler';
 export { IrisAPI, IrisApiError } from './services/core/IrisAPI';
 export type { IrisAPIOptions } from './services/core/IrisAPI';
+export { IrisAuthError } from './services/core/IrisEndpoint';
+export type { IrisEndpointOptions } from './services/core/IrisEndpoint';
 export {
   KakaoLink,
   KakaoLink2FAException,
@@ -114,6 +116,7 @@ export type {
   IrisSearchHit,
   IrisSearchOptions,
   IrisServerConfig,
+  IrisServerInfo,
   IrisUserProfile,
   ResolveUserNameOptions,
 } from './types';

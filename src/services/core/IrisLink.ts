@@ -7,6 +7,12 @@ import { Logger } from '@/utils/logger';
 import got, { Got } from 'got';
 import { CookieJar } from 'tough-cookie';
 import { v4 as uuid4 } from 'uuid';
+import {
+  IrisEndpoint,
+  IrisEndpointOptions,
+  resolveIrisEndpoint,
+  unauthorizedMessage,
+} from './IrisEndpoint';
 
 const KAKAOTALK_VERSION = '25.2.1';
 const ANDROID_SDK_VER = 33;
@@ -68,16 +74,30 @@ class KakaoLinkCookieStorage {
 
 // Python's KakaoLinkAuthorizationProvider equivalent
 class KakaoLinkAuthorizationProvider {
-  private irisUrl: string;
+  private endpoint: IrisEndpoint;
 
-  constructor(irisUrl: string) {
-    this.irisUrl = `http://${irisUrl}`;
+  constructor(irisUrl: string, options: IrisEndpointOptions = {}) {
+    this.endpoint = resolveIrisEndpoint(irisUrl, options);
   }
 
   async getAuthorization(): Promise<string> {
+    const { httpBase, headers, hasToken, tls } = this.endpoint;
+    const requestOptions = {
+      // Iris-EX: 토큰 헤더, 지문을 고정했으면 지문을 확인한 연결만 씀
+      headers,
+      agent: { https: tls.agent },
+      // 토큰이 다른 곳으로 따라가지 않게 리디렉션은 따르지 않음 (Iris 는 /aot 를 리디렉션하지 않음)
+      followRedirect: false,
+    };
     // Semgrep rules_lgpl_javascript_ssrf_rule-node-ssrf 오탐: 개발자가 설정한 Iris 주소
     // nosemgrep
-    const response = await got.get(`${this.irisUrl}/aot`).json<any>();
+    const request = got.get(`${httpBase}/aot`, requestOptions);
+    const response = await request.json<any>().catch((error) => {
+      if (error.response?.statusCode === 401) {
+        throw new KakaoLinkException(unauthorizedMessage(hasToken));
+      }
+      throw error;
+    });
     const aot = response.aot;
     const accessToken = `${aot.access_token}-${aot.d_id}`;
     return accessToken;
@@ -94,10 +114,22 @@ export class KakaoLink {
   private _authorizationProvider: KakaoLinkAuthorizationProvider;
   private _cookieStorage: KakaoLinkCookieStorage;
 
-  constructor(irisUrl: string, defaultAppKey?: string, defaultOrigin?: string) {
+  /**
+   * @param irisUrl Iris 주소 (`IP:PORT`, `http://IP:PORT`, `https://IP:PORT`)
+   * @param irisOptions Iris-EX 접속 토큰·인증서 지문 (`/aot` 요청에 씀)
+   */
+  constructor(
+    irisUrl: string,
+    defaultAppKey?: string,
+    defaultOrigin?: string,
+    irisOptions: IrisEndpointOptions = {}
+  ) {
     this.defaultAppKey = defaultAppKey;
     this.defaultOrigin = defaultOrigin;
-    this._authorizationProvider = new KakaoLinkAuthorizationProvider(irisUrl);
+    this._authorizationProvider = new KakaoLinkAuthorizationProvider(
+      irisUrl,
+      irisOptions
+    );
     this._cookieStorage = new KakaoLinkCookieStorage();
   }
 

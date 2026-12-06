@@ -90,6 +90,34 @@ export interface IrisServerConfig {
   [key: string]: any;
 }
 
+/** `GET /ex/info` 응답 (Iris-EX 전용. upstream Iris 에는 없음) */
+export interface IrisServerInfo {
+  /** 예: "Iris-EX" */
+  name: string;
+  version?: string;
+  auth?: {
+    enabled: boolean;
+    /** env | file | generated | none */
+    source?: string;
+  };
+  tls?: {
+    enabled: boolean;
+    /** files | self-signed */
+    source?: string;
+    /** 서버 인증서 SHA-256 지문 (`AB:CD:…`). `tlsFingerprint` 옵션에 넣는 값 */
+    fingerprint_sha256?: string;
+    not_after_ms?: number;
+  };
+  realtime?: {
+    /** inotify | polling */
+    mode?: string;
+    active?: boolean;
+    [key: string]: any;
+  };
+  query_write_enabled?: boolean;
+  [key: string]: any;
+}
+
 /** `POST /config/{name}` 의 name */
 export type IrisConfigName =
   | 'endpoint'

@@ -28,7 +28,8 @@ ID 를 받는 인자는 대부분 `string | number | bigint` 를 받습니다(`I
 new Bot(name: string, irisUrl: string, options?: BotOptions)
 ```
 
-`irisUrl` 은 `IP:PORT` 또는 `HOST:PORT`. 앞의 `http://`/`ws://` 와 끝의 `/` 는 떼어 냅니다.
+`irisUrl` 은 `IP:PORT` 또는 `HOST:PORT`. 앞에 `http://`(`ws://`)를 붙여도 같고, `https://`(`wss://`)를 붙이면 HTTPS/WSS 로
+접속합니다([Iris-EX](../README.md#iris-ex-와-함께-쓰기)). 끝의 `/` 하나는 떼어 내고, 경로·쿼리·계정 정보가 든 주소는 받지 않습니다.
 형식이 틀리면 생성자가 예외를 던집니다. 새 `Bot` 을 만들면 그것이 `Bot.getInstance()` 가 됩니다.
 
 ### BotOptions
@@ -51,6 +52,8 @@ new Bot(name: string, irisUrl: string, options?: BotOptions)
 | `webhookPort` | `number` | `3001` | 웹훅 포트 |
 | `webhookPath` | `string` | `/webhook/message` | 웹훅 경로 |
 | `bannedUsers` | `Array<string \| number \| bigint>` | `BANNED_USERS` 환경 변수, 없으면 `[]` | `@IsNotBanned` 차단 목록. 빈 목록 = 아무도 막지 않음 |
+| `token` | `string` | | Iris-EX 접속 토큰. 모든 HTTP 요청·WebSocket 연결에 `Authorization: Bearer` 헤더로 보냄 (주소·로그에 넣지 않음). `connections` 에는 적용되지 않음 |
+| `tlsFingerprint` | `string` | | `https://` 주소에서 받아들일 서버 인증서의 SHA-256 지문 (`AB:CD:…`, 콜론 없이도 가능, 대소문자 무관). 다르면 연결하지 않음. 없으면 일반 CA 검증 |
 
 ### 속성·메서드
 
@@ -67,6 +70,7 @@ new Bot(name: string, irisUrl: string, options?: BotOptions)
 | `registerControllers(classes)` | 컨트롤러 클래스 등록 (배치·시작 컨트롤러 포함) |
 | `addConnection(config)` | 다중 연결 모드에서 연결 추가 |
 | `getBotId(connectionId?)` | 봇 계정 ID. 연결 전이면 `undefined` |
+| `getServerInfo(): Promise<IrisServerInfo \| null>` | Iris-EX 의 `GET /ex/info` (버전, 인증·TLS 상태, 감지 방식). upstream Iris 면 `null`. 자동으로 부르지 않음 |
 | `getConnectionStats()` | 다중 연결 통계 또는 `null` |
 | `getQueueStats()` | 메시지 큐 통계 또는 `null` |
 | `static getInstance(): Bot \| null` | 마지막으로 만든 Bot |
@@ -157,7 +161,8 @@ new Bot(name: string, irisUrl: string, options?: BotOptions)
 new IrisAPI(endpoint: string, options?: IrisAPIOptions) // endpoint 예: 'http://127.0.0.1:3000'
 ```
 
-`IrisAPIOptions`: `timeout`(ms, 기본 30000), `memberCacheTtlMs`(기본 30000, 0 이면 캐시 안 함).
+`IrisAPIOptions`: `timeout`(ms, 기본 30000), `memberCacheTtlMs`(기본 30000, 0 이면 캐시 안 함),
+`token`·`tlsFingerprint`(Iris-EX, `BotOptions` 와 같은 뜻. `tlsFingerprint` 는 `https://` endpoint 에서만).
 보통은 직접 만들지 않고 `bot.api` / `context.api` 를 씁니다.
 
 ### 보내기
@@ -195,6 +200,7 @@ new IrisAPI(endpoint: string, options?: IrisAPIOptions) // endpoint 예: 'http:/
 | `getInfo()` / `getConfig()` | Iris 설정 (`IrisServerConfig`) |
 | `getAot()` | 봇 계정 토큰 정보 |
 | `getProcessStatus()` | Iris 데몬 상태 |
+| `getServerInfo()` | `IrisServerInfo \| null` Iris-EX 의 `/ex/info`. 없는 서버(404, 토큰 없이 받은 401, 2xx 인데 다른 모양의 응답)면 `null`, 그 밖의 오류(보낸 토큰이 거절된 401 포함)는 예외 |
 
 ### 관리 (주의)
 
@@ -209,6 +215,10 @@ new IrisAPI(endpoint: string, options?: IrisAPIOptions) // endpoint 예: 'http:/
 Iris 가 2xx 가 아닌 응답이나 `{ success: false }` 를 돌려주면 던집니다.
 `status: number`, `endpoint: string`, `body?: any`, `message`.
 
+Iris-EX 가 토큰을 받지 못했거나 거절하면 `status` 가 401 이고 메시지는 `Iris token missing …` / `Iris token rejected …` 입니다.
+WebSocket 연결이 401 로 거절되면 같은 메시지의 `IrisAuthError`(`status: 401`)가 로그에 남고,
+`connectionOptions.maxReconnectAttempts` 를 넘기면 `bot.run()` 이 이 오류로 끝납니다.
+
 ---
 
 ## KakaoLink
@@ -216,7 +226,8 @@ Iris 가 2xx 가 아닌 응답이나 `{ success: false }` 를 돌려주면 던�
 별칭: `IrisLink`. 예외 별칭: `IrisLinkException` 등.
 
 ```typescript
-new KakaoLink(irisUrl: string, defaultAppKey?: string, defaultOrigin?: string) // irisUrl: 'IP:PORT'
+new KakaoLink(irisUrl: string, defaultAppKey?: string, defaultOrigin?: string,
+              irisOptions?: IrisEndpointOptions) // irisUrl: 'IP:PORT' | 'https://IP:PORT', irisOptions: { token?, tlsFingerprint? } (Iris-EX)
 link.init(): Promise<void>
 link.send(receiverName, templateId, templateArgs, appKey?, origin?, searchExact = true,
           searchFrom: 'ALL' | 'FRIENDS' | 'CHATROOMS' = 'ALL',
@@ -320,6 +331,8 @@ import { Config } from '@delivery-junior/node-iris';
 
 const config = Config.getInstance();
 config.irisUrl;     // IRIS_URL
+config.irisToken;   // IRIS_TOKEN (string | undefined) → BotOptions.token
+config.irisTlsFingerprint; // IRIS_TLS_FINGERPRINT (string | undefined) → BotOptions.tlsFingerprint
 config.maxWorkers;  // MAX_WORKERS (number | undefined)
 config.bannedUsers; // BANNED_USERS (쉼표 구분 → string[]). @IsNotBanned 는 Bot 이 이 값을 읽어 씁니다
 config.get('irisUrl'); config.getAll(); config.update('irisUrl', '127.0.0.1:3000');
@@ -372,6 +385,6 @@ function onFeed(context: ChatContext) {
 | 스케줄 | `ScheduledMessage`, `ScheduleTask`, `BootstrapHandler` |
 | 모델 | `IrisRawData`, `IrisRequest`, `IrisExtension`, `VField`, `ChatFrameLike`, `ChatContextFrameOptions` |
 | 피드 | `FeedUser`, `FeedType`, `InviteUserFeedType`, `LeaveUserFeedType`, `OpenChatJoinUserFeedType`, `OpenChatKickedUserType`, `OpenChatPromoteManagerType`, `OpenChatDemoteManagerType`, `DeleteMessageType`, `OpenChatHandOverHostType`, `OpenChatAdminDeleteMessageType`, `OpenChatHideMessageType`, `TalkBoardFeedType`, `GenericFeedType`, `ParsedMessageType` |
-| Iris API | `IIrisAPI`, `IrisAPIOptions`, `IrisServerConfig`, `IrisConfigName`, `IrisConfigRequest`, `IrisQueryRequest`, `IrisRoomSummary`, `IrisRoomInfo`, `IrisRoomLink`, `IrisMember`, `IrisUserProfile`, `IrisChatFrame`, `IrisChatMessagesOptions`, `IrisChatMessagesPage`, `IrisDeletedChat`, `IrisReaction`, `IrisSearchOptions`, `IrisSearchHit`, `ResolveUserNameOptions` |
+| Iris API | `IIrisAPI`, `IrisAPIOptions`, `IrisEndpointOptions`, `IrisServerInfo`, `IrisServerConfig`, `IrisConfigName`, `IrisConfigRequest`, `IrisQueryRequest`, `IrisRoomSummary`, `IrisRoomInfo`, `IrisRoomLink`, `IrisMember`, `IrisUserProfile`, `IrisChatFrame`, `IrisChatMessagesOptions`, `IrisChatMessagesPage`, `IrisDeletedChat`, `IrisReaction`, `IrisSearchOptions`, `IrisSearchHit`, `ResolveUserNameOptions` |
 | 미디어 | `IrisMediaData`, `IrisMediaInput`, `IrisNamedImage`, `IrisFileInput`, `IrisFileKind` |
 | 기타 | `EventEmitterOptions`, `LogLevel` |
