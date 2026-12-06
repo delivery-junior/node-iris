@@ -19,7 +19,7 @@ pnpm run coverage           # 테스트 + 커버리지 (build 후, src/ 기준 �
 ```
 
 CI([`ci.yml`](./.github/workflows/ci.yml))가 풀 리퀘스트마다 Node 22·24·26 에서 위 명령을 모두 실행합니다.
-`main` 에는 CI 와 CodeQL 이 통과한 풀 리퀘스트만 들어갑니다.
+`main` 에는 CI 와 CodeQL 이 통과하고 코드 오너([CODEOWNERS](./.github/CODEOWNERS))의 승인을 받은 풀 리퀘스트만 들어갑니다.
 
 ## 코드 기준
 
@@ -59,8 +59,9 @@ Dependabot 같은 자동화 PR 에는 적용하지 않습니다. 현재 CI 에�
 ## 코드 리뷰 기준
 
 모든 변경(메인테이너 자신의 것 포함)은 PR 로 들어가며, 병합 전에 아래를 확인합니다.
-지금은 메인테이너가 한 명이라 메인테이너 자신의 PR 은 다른 사람의 리뷰 없이 자동 검사와 이 목록으로 스스로 확인합니다
-([GOVERNANCE.md](./GOVERNANCE.md)).
+모든 PR 은 CODEOWNERS(@delivery-jr, @delivery-jr-automate) 승인 1건이 있어야 병합됩니다(마지막 push 뒤의 승인, 리뷰 스레드 모두 해결,
+관리자도 예외 없음). 메인테이너 자신의 PR 은 보통 @delivery-jr-automate 의 **AI 자동 검토**로 승인되며, 리뷰 본문에 AI 검토라고
+표시됩니다. 사람의 독립 리뷰가 아니므로 메인테이너도 이 목록을 직접 확인합니다([GOVERNANCE.md](./GOVERNANCE.md#결정-방식)).
 
 - CI(Node 22·24·26), CodeQL 이 통과했고 Codacy 의 새 지적이 없거나 이유가 설명되었다.
 - 동작 변경·버그 수정에 테스트가 있다(테스트 정책). 커버리지가 이유 없이 떨어지지 않았다.
