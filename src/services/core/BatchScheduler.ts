@@ -7,13 +7,6 @@ import { Logger } from '@/utils/logger';
 import { EventEmitter } from 'events';
 import * as cron from 'node-cron';
 
-interface ScheduledTask {
-  id: string;
-  interval?: NodeJS.Timeout;
-  cronJob?: cron.ScheduledTask;
-  chatContexts: ChatContext[];
-}
-
 export interface ScheduleTask {
   id: string;
   interval?: number;
@@ -213,7 +206,7 @@ export class BatchScheduler {
     }, this.tickInterval);
 
     // cron 작업들 시작
-    for (const [id, task] of this.scheduleTasks) {
+    for (const task of this.scheduleTasks.values()) {
       if (task.cronJob && task.isActive) {
         task.cronJob.start();
       }
@@ -237,7 +230,7 @@ export class BatchScheduler {
     }
 
     // cron 작업들 중지
-    for (const [id, task] of this.scheduleTasks) {
+    for (const task of this.scheduleTasks.values()) {
       if (task.cronJob) {
         task.cronJob.stop();
       }
@@ -273,7 +266,7 @@ export class BatchScheduler {
     const now = Date.now();
 
     // 스케줄 태스크 처리 (인터벌 기반만)
-    for (const [id, task] of this.scheduleTasks) {
+    for (const task of this.scheduleTasks.values()) {
       if (!task.isActive || !task.interval) continue; // cron 태스크는 건너뛰기
 
       if (now - task.lastRun >= task.interval) {

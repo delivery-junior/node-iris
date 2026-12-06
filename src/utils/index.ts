@@ -165,6 +165,16 @@ export function parseIrisJson(jsonString: string): any {
 }
 
 /**
+ * 끝에 붙은 '/' 를 모두 뗍니다 (`http://host:3000///` → `http://host:3000`).
+ * `/\/+$/` 정규식은 '/' 가 많이 반복된 입력에서 느려질 수 있어(ReDoS) 직접 셉니다.
+ */
+export function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47 /* '/' */) end--;
+  return end === value.length ? value : value.slice(0, end);
+}
+
+/**
  * Convert ID value to string for API compatibility
  */
 export function idToString(id: bigint | number | string): string {

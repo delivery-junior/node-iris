@@ -2,6 +2,13 @@
 
 이 프로젝트는 [유의적 버전](https://semver.org/lang/ko/)을 따릅니다.
 
+## 다음 버전 (미배포)
+
+- `IrisAPI`: 주소 끝의 `/` 를 떼던 정규식(`/\/+$/`)을 반복문으로 바꿨습니다. `/` 가 아주 많이 반복된 입력에서 느려질 수 있다는 CodeQL 경고(`js/polynomial-redos`)를 고친 것으로, 결과는 같습니다.
+- 테스트: [fast-check](https://fast-check.dev) 속성 기반 테스트 추가 (`test/property.test.ts` — 메시지 command/param 분리, 명령어 매칭, 64비트 ID 파싱, 메시지 타입, 차단 목록 파싱).
+- 개발: ESLint 9 flat config(`eslint.config.js`)로 옮기고 CI 에서 `lint` 실행. 쓰지 않는 변수·빈 반복문 정리 (동작 변화 없음).
+- 문서: `CONTRIBUTING.md` 에 코드 기준·테스트 정책, `SECURITY.md` 에 답변·수정 기한 추가.
+
 ## 1.8.1 — 배포 자동화 확인 + 보안 설정 정비
 
 코드 동작 변화는 없습니다. GitHub Actions(npm Trusted Publishing)로 자동 배포되는 첫 버전이며, npm provenance 가 붙습니다.

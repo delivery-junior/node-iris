@@ -12,18 +12,39 @@ pnpm run typecheck          # 타입 검사
 pnpm run build              # dist 생성
 pnpm test                   # 테스트 (네트워크 사용 안 함)
 pnpm run typecheck:examples # examples/ 컴파일 확인
+pnpm run lint               # ESLint (오류가 있으면 실패)
 pnpm run check:docs         # README·docs 의 ```ts 코드 블록 컴파일 확인 (build 후)
 ```
 
+CI([`ci.yml`](./.github/workflows/ci.yml))가 풀 리퀘스트마다 Node 22·24·26 에서 위 명령을 모두 실행합니다.
+`main` 에는 CI 와 CodeQL 이 통과한 풀 리퀘스트만 들어갑니다.
+
+## 코드 기준
+
+- TypeScript `strict` 모드(`tsconfig.json`)로 타입 오류 없이 컴파일되어야 합니다.
+- ESLint([`eslint.config.js`](./eslint.config.js))와 Prettier([`.prettierrc`](./.prettierrc)) 설정을 따릅니다. `pnpm run format` 으로 정리할 수 있습니다.
+- 공개 API(패키지 루트 export)를 바꾸면 [`docs/api-reference.md`](./docs/api-reference.md) 도 고쳐 주세요.
+- 새 런타임 의존성은 꼭 필요할 때만 추가합니다.
+
+## 테스트 정책
+
+- **새 기능이나 동작 변경에는 그 동작을 확인하는 테스트를 같은 PR 에 추가합니다.** 버그 수정에는 그 버그를 재현하는 테스트를 넣어 주세요.
+- 테스트는 Node 내장 `node:test` 로 `test/*.test.ts` 에 씁니다. 메시지·명령어·ID 파싱처럼 입력이 다양한 코드는
+  [fast-check](https://fast-check.dev) 속성 기반 테스트([`test/property.test.ts`](./test/property.test.ts))에 불변식을 추가해 주세요.
+- 테스트가 없는 기능 PR 은 테스트가 추가될 때까지 병합하지 않습니다.
+
 ## 풀 리퀘스트
 
+- `main` 에서 브랜치를 만들어 GitHub 풀 리퀘스트로 보내 주세요. 병합은 squash 로 합니다.
 - 한 PR 에는 한 가지 변경만 담아 주세요.
 - 동작을 바꾸면 테스트(`test/`)와 문서(`README.md`, `docs/`), `CHANGELOG.md` 를 함께 고쳐 주세요.
 - 문서의 ```ts 코드 블록은 실제로 컴파일되어야 합니다. 시그니처 설명처럼 컴파일할 수 없는 블록은 ```typescript 로 적습니다.
 - 실제 방 ID, 사용자 ID, 닉네임, 대화 내용, IP 주소, 토큰을 코드·테스트·이슈에 올리지 마세요. `127.0.0.1:3000`, `<room-id>` 같은 자리표시자를 쓰세요.
 - 테스트와 예제는 실제 Iris 에 연결하지 않아야 합니다.
 
-## 버그 제보
+## 버그 제보·기능 제안
+
+[GitHub Issues](https://github.com/delivery-junior/node-iris/issues) 에 올려 주세요. 한국어·영어 모두 괜찮습니다.
 
 Node.js·node-iris·Iris 버전, 재현 코드, 기대한 동작과 실제 동작을 적어 주세요.
 `logLevel: 'debug'` 로그를 붙일 때는 방 이름·닉네임·메시지를 지워 주세요.

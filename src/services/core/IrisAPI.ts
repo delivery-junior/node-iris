@@ -30,7 +30,7 @@ import type {
   IrisUserProfile,
   ResolveUserNameOptions,
 } from '@/types';
-import { parseIrisJson } from '@/utils';
+import { parseIrisJson, trimTrailingSlashes } from '@/utils';
 import { Logger } from '@/utils/logger';
 import axios, { AxiosInstance } from 'axios';
 import { promises as fs } from 'fs';
@@ -116,7 +116,7 @@ export class IrisAPI implements IIrisAPI {
   private unsupported = new Set<string>();
 
   constructor(irisEndpoint: string, options: IrisAPIOptions = {}) {
-    this.irisEndpoint = irisEndpoint.replace(/\/+$/, '');
+    this.irisEndpoint = trimTrailingSlashes(irisEndpoint);
     this.memberCacheTtlMs = options.memberCacheTtlMs ?? 30000;
     this.httpClient = axios.create({
       baseURL: this.irisEndpoint,
