@@ -13,6 +13,7 @@ import {
   parseIrisJson,
 } from '../dist';
 import { isCommandMatch } from '../dist/decorators';
+import { rawDataToString } from '../dist/services/bot/ConnectionManager';
 import { longMessageUrl } from '../dist/types/models/message';
 import { trimTrailingSlashes } from '../dist/utils';
 
@@ -247,4 +248,28 @@ test('longMessageUrl: 메시지에 실려 온 path 가 무엇이든 dn-m.talk.ka
   );
   assert.equal(longMessageUrl(''), null);
   assert.equal(longMessageUrl(42), null);
+});
+
+test('rawDataToString: Buffer·ArrayBuffer·조각난 Buffer[] 모두 같은 UTF-8 문자열이 된다', () => {
+  fc.assert(
+    fc.property(
+      fc.string({ unit: 'grapheme', maxLength: 80 }),
+      fc.nat(20),
+      (text, cut) => {
+        const buf = Buffer.from(text, 'utf8');
+        const at = Math.min(cut, buf.length);
+        const ab = buf.buffer.slice(
+          buf.byteOffset,
+          buf.byteOffset + buf.byteLength
+        );
+        assert.equal(rawDataToString(buf), text);
+        assert.equal(rawDataToString(ab as ArrayBuffer), text);
+        // 멀티바이트 문자 중간에서 잘린 조각도 합친 뒤에 디코딩
+        assert.equal(
+          rawDataToString([buf.subarray(0, at), buf.subarray(at)]),
+          text
+        );
+      }
+    )
+  );
 });

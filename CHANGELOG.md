@@ -6,6 +6,8 @@
 
 - `IrisAPI`: 주소 끝의 `/` 를 떼던 정규식(`/\/+$/`)을 반복문으로 바꿨습니다. `/` 가 아주 많이 반복된 입력에서 느려질 수 있다는 CodeQL 경고(`js/polynomial-redos`)를 고친 것으로, 결과는 같습니다.
 - 긴 메시지(3900자 초과) 본문을 받을 때 첨부의 `path` 로 만든 URL 이 `https://dn-m.talk.kakao.com/` 밖을 가리키면 요청하지 않습니다 (`//다른호스트` 같은 값 차단). 프로필 이미지(`getImg()`)는 http/https URL 만 내려받습니다.
+- WebSocket 메시지가 `ArrayBuffer`·`Buffer[]` 로 오면 `"[object ArrayBuffer]"` 로 읽히던 문제를 고쳤습니다 (`rawDataToString`).
+- 메시지 큐·스케줄러·다중 연결 상태 확인에서 기다리지 않는 Promise 의 예외를 로그로 남깁니다. 이전에는 처리되지 않은 rejection 으로 프로세스가 끝날 수 있었습니다.
 - 테스트: [fast-check](https://fast-check.dev) 속성 기반 테스트 추가 (`test/property.test.ts` — 메시지 command/param 분리, 명령어 매칭, 64비트 ID 파싱, 메시지 타입, 차단 목록 파싱).
 - 개발: ESLint 9 flat config(`eslint.config.js`)로 옮기고 CI 에서 `lint` 실행. 쓰지 않는 변수·빈 반복문 정리 (동작 변화 없음).
 - 의존성 업데이트: 설치되지 않아 동작하지 않던 Renovate 설정(`renovate.json`)을 Dependabot(`.github/dependabot.yml`, github-actions·npm 주간)으로 바꿨습니다.
