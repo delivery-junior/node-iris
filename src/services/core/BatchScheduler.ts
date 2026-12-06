@@ -23,6 +23,8 @@ export interface ScheduleTask {
   lastRun: number;
   contexts: ChatContext[];
   isActive: boolean;
+  /** 지금 실행 중인지 (같은 작업이 겹쳐 실행되지 않게 함) */
+  isRunning?: boolean;
 }
 
 export interface ScheduledMessage {
@@ -79,6 +81,8 @@ export class BatchScheduler {
       isActive: true,
     };
 
+    // 같은 ID 의 cron 작업을 덮어쓰는 경우 이전 cron 을 멈춥니다
+    this.scheduleTasks.get(id)?.cronJob?.stop();
     this.scheduleTasks.set(id, task);
     this.logger.info(
       `Registered schedule task: ${id} (interval: ${interval}ms)`
@@ -102,25 +106,19 @@ export class BatchScheduler {
       isActive: true,
     };
 
-    // cron 작업 생성 (바로 시작하지 않음)
-    task.cronJob = cron.schedule(cronExpression, async () => {
-      if (!task.isActive) return;
-
-      if (task.contexts.length > 0) {
-        try {
-          this.logger.debug(
-            `Executing cron task: ${id} with ${task.contexts.length} contexts`
-          );
-          await task.handler([...task.contexts]);
-          task.contexts = []; // 처리 후 컨텍스트 초기화
-        } catch (error) {
-          this.logger.error(`Cron task error for ${id}:`, error);
-        }
-      }
+    // cron 작업 생성 (바로 시작하지 않음 — start() 에서 시작)
+    // 모은 메시지가 없어도 정해진 시각마다 실행합니다 (빈 배열 전달)
+    task.cronJob = cron.createTask(cronExpression, async () => {
+      if (!task.isActive || task.isRunning) return;
       task.lastRun = Date.now();
+      await this.runTask(task, 'Cron');
     });
 
+    const previous = this.scheduleTasks.get(id);
+    if (previous?.cronJob) previous.cronJob.stop();
+
     this.scheduleTasks.set(id, task);
+    if (this.isRunning) task.cronJob.start();
     this.logger.info(
       `Registered cron task: ${id} (expression: ${cronExpression})`
     );
@@ -174,7 +172,7 @@ export class BatchScheduler {
     priority: number = 0
   ): void {
     this.bootstrapHandlers.push({ handler, priority });
-    // 우선순위순으로 정렬 (낮은 숫자가 먼저 실행)
+    // 우선순위순으로 정렬 (낮은 숫자가 먼저 실행, 같은 숫자는 등록 순서 — 안정 정렬)
     this.bootstrapHandlers.sort((a, b) => a.priority - b.priority);
   }
 
@@ -251,6 +249,26 @@ export class BatchScheduler {
   /**
    * 스케줄러 틱 처리
    */
+  /**
+   * 작업 한 번 실행. 모은 메시지를 넘기고 비웁니다 (실행 중 들어온 메시지는 다음 실행으로).
+   * 예외는 로그만 남기고 삼킵니다.
+   */
+  private async runTask(task: ScheduleTask, kind: string): Promise<void> {
+    const contexts = task.contexts;
+    task.contexts = [];
+    task.isRunning = true;
+    try {
+      this.logger.debug(
+        `Executing ${kind.toLowerCase()} task: ${task.id} with ${contexts.length} contexts`
+      );
+      await task.handler(contexts);
+    } catch (error) {
+      this.logger.error(`${kind} task error for ${task.id}:`, error);
+    } finally {
+      task.isRunning = false;
+    }
+  }
+
   private async tick(): Promise<void> {
     const now = Date.now();
 
@@ -259,16 +277,11 @@ export class BatchScheduler {
       if (!task.isActive || !task.interval) continue; // cron 태스크는 건너뛰기
 
       if (now - task.lastRun >= task.interval) {
-        try {
-          this.logger.debug(
-            `Executing schedule task: ${id} with ${task.contexts.length} contexts`
-          );
-          await task.handler([...task.contexts]);
-          task.contexts = []; // 처리 후 컨텍스트 초기화
-        } catch (error) {
-          this.logger.error(`Schedule task error for ${id}:`, error);
-        }
+        // 이전 실행이 아직 끝나지 않았으면 겹쳐 실행하지 않습니다
+        if (task.isRunning) continue;
         task.lastRun = now;
+        // 기다리지 않음: 느린 작업이 다른 작업·예약 메시지를 막지 않게 합니다
+        void this.runTask(task, 'Schedule');
       }
     }
 
@@ -373,6 +386,7 @@ export class BatchScheduler {
    * 스케줄 태스크 제거
    */
   removeScheduleTask(id: string): boolean {
+    this.scheduleTasks.get(id)?.cronJob?.stop();
     const removed = this.scheduleTasks.delete(id);
     if (removed) {
       this.logger.info(`Removed schedule task: ${id}`);

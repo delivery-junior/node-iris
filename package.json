@@ -1,6 +1,6 @@
 {
   "name": "@delivery-junior/node-iris",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Iris(카카오톡 봇 브리지)용 Node.js/TypeScript 봇 프레임워크 — irispy-client TypeScript 포트",
   "keywords": [
     "iris",
@@ -49,7 +49,7 @@
     "LICENSE"
   ],
   "engines": {
-    "node": ">=20.19.0"
+    "node": ">=22.12.0"
   },
   "publishConfig": {
     "access": "public",
@@ -74,11 +74,9 @@
     "dotenv": "^17.2.3",
     "express": "^5.1.0",
     "got": "^11.8.6",
-    "lodash": "^4.17.21",
     "lossless-json": "^4.2.0",
     "module-alias": "^2.2.3",
     "node-cron": "^4.2.1",
-    "sharp": "^0.34.4",
     "tough-cookie": "^6.0.0",
     "uuid": "^13.0.0",
     "winston": "^3.18.3",
@@ -86,7 +84,6 @@
   },
   "devDependencies": {
     "@types/express": "^5.0.3",
-    "@types/lodash": "^4.17.20",
     "@types/module-alias": "^2.0.4",
     "@types/node": "^22.18.8",
     "@typescript-eslint/eslint-plugin": "^8.45.0",

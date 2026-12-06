@@ -232,7 +232,10 @@ export function IsAdmin(
 }
 
 /**
- * Decorator that only executes if user is not banned
+ * 차단되지 않은 사용자일 때만 실행합니다.
+ * 차단 목록은 Bot 옵션 `bannedUsers`, 환경 변수 `BANNED_USERS`,
+ * 또는 setBannedUsers / addBannedUser / setBanChecker 로 지정합니다.
+ * 아무것도 지정하지 않으면(빈 목록) 아무도 차단하지 않습니다.
  */
 export function IsNotBanned(
   target: any,
@@ -242,7 +245,7 @@ export function IsNotBanned(
   const originalMethod = descriptor.value;
 
   descriptor.value = async function (context: ChatContext) {
-    const isBanned = await checkIfUserIsBanned(context.sender.getIdAsString());
+    const isBanned = await checkIfUserIsBanned(context);
 
     if (isBanned) {
       return;
@@ -407,13 +410,80 @@ export function AllowedRoom(
 }
 
 /**
- * Helper function to check if user is banned
+ * 차단 목록 (@IsNotBanned / isNotBanned 가 사용)
+ *
+ * 기본값은 빈 목록이며, 빈 목록은 "아무도 차단하지 않음" 입니다.
+ * 설정하지 않으면 @IsNotBanned 는 항상 통과합니다.
+ * 목록은 프로세스 전체에서 하나이며 Bot 인스턴스끼리 공유합니다.
  */
-async function checkIfUserIsBanned(userId: string): Promise<boolean> {
-  // Placeholder implementation - you can extend this with actual ban checking logic
-  // For example, check against a database or cache
-  const bannedUsers: string[] = []; // Load from your ban system
-  return bannedUsers.includes(userId);
+type BanId = string | number | bigint;
+export type BanChecker = (
+  userId: string,
+  context: ChatContext
+) => boolean | Promise<boolean>;
+
+const bannedUserIds = new Set<string>();
+let banChecker: BanChecker | null = null;
+
+/** 차단 목록을 통째로 바꿉니다 (빈 배열이면 아무도 차단하지 않음) */
+export function setBannedUsers(userIds: Iterable<BanId>): void {
+  bannedUserIds.clear();
+  for (const id of userIds) {
+    const key = String(id).trim();
+    if (key) bannedUserIds.add(key);
+  }
+}
+
+/** 차단 목록에 사용자 ID 를 추가합니다 */
+export function addBannedUser(userId: BanId): void {
+  const key = String(userId).trim();
+  if (key) bannedUserIds.add(key);
+}
+
+/** 차단 목록에서 사용자 ID 를 뺍니다. 있었으면 true */
+export function removeBannedUser(userId: BanId): boolean {
+  return bannedUserIds.delete(String(userId).trim());
+}
+
+/** 현재 차단 목록 (복사본) */
+export function getBannedUsers(): string[] {
+  return [...bannedUserIds];
+}
+
+/**
+ * 차단 여부를 직접 판단하는 함수를 지정합니다 (DB 조회 등).
+ * 지정하면 차단 목록에 없더라도 이 함수가 true 를 돌려주면 차단됩니다.
+ * null 을 넘기면 해제합니다.
+ */
+export function setBanChecker(checker: BanChecker | null): void {
+  banChecker = checker;
+}
+
+/**
+ * 쉼표로 구분된 문자열(BANNED_USERS 환경 변수 형식)을 ID 목록으로 바꿉니다
+ */
+export function parseBannedUsers(value: string | undefined): string[] {
+  if (!value) return [];
+  return value
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean);
+}
+
+/**
+ * 사용자가 차단되었는지 확인합니다 (차단 목록 → setBanChecker 순)
+ */
+export async function isUserBanned(
+  userId: string,
+  context: ChatContext
+): Promise<boolean> {
+  if (bannedUserIds.has(userId)) return true;
+  if (banChecker) return Boolean(await banChecker(userId, context));
+  return false;
+}
+
+async function checkIfUserIsBanned(context: ChatContext): Promise<boolean> {
+  return isUserBanned(context.sender.getIdAsString(), context);
 }
 
 /**
@@ -454,9 +524,7 @@ export const decorators = {
 
   isNotBanned: (handler: DecoratorHandler): DecoratorHandler => {
     return async (context: ChatContext) => {
-      const isBanned = await checkIfUserIsBanned(
-        context.sender.getIdAsString()
-      );
+      const isBanned = await checkIfUserIsBanned(context);
 
       if (isBanned) {
         return;

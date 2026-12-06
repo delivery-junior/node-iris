@@ -1,6 +1,6 @@
 /**
  * Unified decorator exports for node-iris
- * 
+ *
  * This file serves as the main entry point for all decorators,
  * providing a clean and organized API for consumers.
  */
@@ -93,8 +93,16 @@ export {
   isReply,
   isAdmin,
   isNotBanned,
+  setBannedUsers,
+  addBannedUser,
+  removeBannedUser,
+  getBannedUsers,
+  setBanChecker,
+  isUserBanned,
+  parseBannedUsers,
   debugRoomRestrictions,
 } from './core/validation';
+export type { BanChecker } from './core/validation';
 
 // Re-export batch and scheduling decorators
 export {

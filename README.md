@@ -39,12 +39,13 @@ TypeScript 로 옮기고, 컨트롤러·데코레이터·스케줄러·다중 �
 - [배치·스케줄](#배치스케줄)
 - [오류 처리](#오류-처리)
 - [이전 패키지에서 옮기기](#이전-패키지에서-옮기기)
+- [배포(관리자용)](#배포관리자용)
 - [문서](#문서)
 - [라이선스](#라이선스)
 
 ## 요구 사항
 
-- **Node.js 20.19 이상** (22 LTS 이상 권장)
+- **Node.js 22.12 이상** (22·24·26 에서 테스트)
 - 실행 중인 **Iris** — 봇 계정으로 로그인한 카카오톡이 깔린 안드로이드 기기(또는 에뮬레이터)에서
   Iris 를 실행하고, 봇을 돌릴 컴퓨터에서 Iris 의 HTTP 포트(기본 3000)에 접근할 수 있어야 합니다.
   설치 방법은 [Iris 저장소](https://github.com/dolidolih/Iris)를 보세요.
@@ -206,6 +207,7 @@ bot.registerControllers([HelloController]);
 | `connectionOptions` | | 재연결·연결 확인 설정 ([다중 연결](./docs/multi-connection.md)) |
 | `multiConnection`, `connections` | `false` | 여러 Iris 에 동시 연결 |
 | `httpMode`, `webhookPort`, `webhookPath` | `false`, `3001`, `/webhook/message` | WebSocket 대신 HTTP 웹훅으로 이벤트 받기 |
+| `bannedUsers` | `BANNED_USERS` 환경 변수, 없으면 빈 목록 | `@IsNotBanned` 가 막을 사용자 ID. 빈 목록 = 아무도 막지 않음 |
 
 환경 변수는 라이브러리가 강제하지 않습니다. 예제와 생성기는 `IRIS_URL` 을 씁니다
 ([.env.example](./.env.example)).
@@ -272,7 +274,7 @@ class Jobs {
   @Schedule(60_000) // 60초마다
   async everyMinute(contexts: ChatContext[]) {}
 
-  @Schedule('0 9 * * *') // cron: 매일 09:00 (모은 메시지가 있을 때만 실행)
+  @Schedule('0 9 * * *') // cron: 매일 09:00 (모은 메시지가 없으면 빈 배열)
   async morning(contexts: ChatContext[]) {}
 }
 
@@ -284,8 +286,9 @@ scheduleMessage('reminder-1', '<room-id>', '회의 10분 전입니다', Date.now
 
 ## 오류 처리
 
-- 컨트롤러 메서드에서 난 예외는 라이브러리가 잡아서 로그로 남기고, 다른 핸들러는 계속 실행됩니다.
-- `bot.on()` 핸들러에서 난 예외나 시간 초과는 `error` 이벤트로 전달됩니다.
+- 컨트롤러 메서드와 `bot.on()` 핸들러에서 난 예외(시간 초과 포함)는 로그로 남고, `error` 이벤트
+  (`bot.on('error')`, `@ErrorController`)로 `ErrorContext` 가 전달됩니다. 다른 핸들러는 계속 실행됩니다.
+- `error` 처리기 안에서 다시 난 예외는 로그로만 남기고 `error` 로 다시 보내지 않습니다(무한 반복 없음).
 - Iris 가 오류를 돌려주면 `IrisApiError`(`status`, `endpoint`, `body`)를 던집니다.
 
 ```ts
@@ -311,6 +314,23 @@ bot.on('message', async (context) => {
 ## 이전 패키지에서 옮기기
 
 예전 이름의 패키지를 쓰고 있었다면 API 는 같으므로 `@delivery-junior/node-iris` 를 설치하고 import 경로만 바꾸면 됩니다.
+
+1.8.0 에서 바뀐 동작(컨트롤러 예외의 `error` 이벤트 전달, cron 스케줄 실행 조건, 차단 목록 등)은
+[CHANGELOG](./CHANGELOG.md) 의 "동작 변경" 을 확인하세요.
+
+## 배포(관리자용)
+
+`v*` 태그로 GitHub 릴리스를 발행하면 [`publish.yml`](./.github/workflows/publish.yml) 이
+npm **Trusted Publishing**(OIDC)으로 배포합니다. npm 토큰(`NPM_TOKEN`)은 쓰지 않으며, provenance 는 자동으로 붙습니다.
+태그와 `package.json` 의 `version` 이 다르면 실패하고, 이미 배포된 버전이면 건너뜁니다.
+
+처음 한 번만 설정:
+
+1. 첫 배포는 직접 합니다(패키지가 npm 에 있어야 Trusted Publisher 를 등록할 수 있음): `npm publish --access public`
+2. npmjs.com → 패키지 → **Settings** → **Trusted Publisher** → **GitHub Actions** 선택
+3. Organization `delivery-junior`, Repository `node-iris`, Workflow filename `publish.yml` 입력 후 저장
+
+이후에는 `package.json` 버전을 올리고 `vX.Y.Z` 릴리스를 발행하면 됩니다.
 
 ## 문서
 

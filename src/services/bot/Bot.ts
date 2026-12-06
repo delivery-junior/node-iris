@@ -4,7 +4,11 @@
  */
 
 import { BaseController } from '@/controllers/BaseController';
-import { setGlobalDebugLogger } from '@/decorators';
+import {
+  parseBannedUsers,
+  setBannedUsers,
+  setGlobalDebugLogger,
+} from '@/decorators';
 import {
   BatchScheduler,
   ScheduledMessage,
@@ -56,6 +60,14 @@ export interface BotOptions {
    * (false 로 두면 1.6 이하처럼 봇 자신의 메시지도 모두 처리)
    */
   ignoreOwnMessages?: boolean;
+
+  /**
+   * @IsNotBanned 가 막을 사용자 ID 목록.
+   * 지정하지 않으면 환경 변수 BANNED_USERS(쉼표 구분)를 읽고, 그것도 없으면 빈 목록입니다.
+   * 빈 목록은 "아무도 차단하지 않음" 입니다. 목록은 프로세스 전체에서 공유됩니다.
+   * 실행 중에는 setBannedUsers / addBannedUser / removeBannedUser 로 바꿀 수 있습니다.
+   */
+  bannedUsers?: Array<string | number | bigint>;
 }
 
 export class Bot {
@@ -128,6 +140,14 @@ export class Bot {
       logLevel: Bot.globalLogLevel,
     });
     setGlobalDebugLogger(debugLogger);
+
+    // 차단 목록 (@IsNotBanned): 옵션 > BANNED_USERS 환경 변수(비어 있지 않을 때). 둘 다 없으면 건드리지 않음 (기본 빈 목록)
+    if (options.bannedUsers) {
+      setBannedUsers(options.bannedUsers);
+    } else {
+      const fromEnv = parseBannedUsers(process.env.BANNED_USERS);
+      if (fromEnv.length > 0) setBannedUsers(fromEnv);
+    }
 
     // Set static instance
     Bot.instance = this;

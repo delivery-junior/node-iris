@@ -4,7 +4,7 @@
 
 ## 개발 환경
 
-- Node.js 20.19 이상, [pnpm](https://pnpm.io)
+- Node.js 22.13 이상, [pnpm](https://pnpm.io) 11 (`corepack enable` 이면 `packageManager` 에 적힌 버전을 씁니다)
 
 ```bash
 pnpm install

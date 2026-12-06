@@ -41,29 +41,29 @@
 `bot.on()` 핸들러는 걸러 주지 않습니다. `if (context.isMine()) return;` 을 넣으세요.
 
 **`@IsNotBanned` 가 아무도 막지 않아요.**
-현재 구현은 차단 목록이 비어 있어 항상 통과합니다(`BANNED_USERS` 환경 변수도 읽지 않습니다).
-차단이 필요하면 `@HasRole(fn)` 에 직접 검사 함수를 넘기세요.
+차단 목록을 지정하지 않았기 때문입니다. 기본값은 빈 목록이고, 빈 목록은 "아무도 차단하지 않음" 입니다.
+Bot 옵션 `bannedUsers`, 환경 변수 `BANNED_USERS`(쉼표 구분), 또는 아래 함수로 지정하세요.
+목록은 프로세스 전체에서 하나입니다. (1.7 이하에서는 지정할 방법이 없어 항상 통과했습니다.)
 
 ```ts
-import { BaseController, BotCommand, ChatContext, HasRole, MessageController } from '@delivery-junior/node-iris';
+import { addBannedUser, Bot, setBanChecker } from '@delivery-junior/node-iris';
 
-const banned = new Set((process.env.BANNED_USERS ?? '').split(',').filter(Boolean));
+const bot = new Bot('MyBot', '127.0.0.1:3000', { bannedUsers: ['1234567890'] });
 
-@MessageController
-export class Guarded extends BaseController {
-  @BotCommand('!뽑기')
-  @HasRole((context) => !banned.has(context.sender.getIdAsString()))
-  async draw(context: ChatContext) {}
-}
+addBannedUser('9876543210'); // 실행 중 추가
+// DB 등으로 직접 판단하려면 (목록에 없어도 true 면 차단)
+setBanChecker(async (userId) => userId.startsWith('999'));
 ```
 
 **`@Schedule('0 9 * * *')` 이 실행되지 않아요.**
-cron 방식 작업은 `addContextToSchedule()` 로 모은 메시지가 있을 때만 실행됩니다. 메시지와 관계없이
-실행하려면 간격 방식(`@Schedule(ms)`)이나 직접 만든 타이머를 쓰세요. [배치·스케줄](./batch-and-schedule.md)
+1.8.0 부터 cron 작업은 모은 메시지가 없어도 정해진 시각에 실행됩니다(빈 배열을 받음). 1.7 이하에서는
+`addContextToSchedule()` 로 모은 메시지가 있을 때만 실행됐습니다. 그래도 실행되지 않으면 `bot.run()` 을
+호출했는지(스케줄러는 `bot.run()` 에서 시작), cron 식과 서버 시간대를 확인하세요.
+[배치·스케줄](./batch-and-schedule.md)
 
-**`ErrorController` 에 컨트롤러 예외가 오지 않아요.**
-컨트롤러 메서드의 예외는 라이브러리가 잡아서 `error` 로그로 남깁니다. `error` 이벤트로 오는 것은
-`bot.on()` 핸들러의 예외와 시간 초과입니다. 컨트롤러 안에서는 `try/catch` 를 쓰세요.
+**`ErrorController` 에 컨트롤러 예외가 오나요?**
+네, 1.8.0 부터 컨트롤러 메서드의 예외도 로그를 남긴 뒤 `error` 이벤트(`ErrorContext`)로 전달됩니다.
+1.7 이하에서는 로그로만 남았습니다. `error` 처리기 안에서 난 예외는 다시 전달하지 않습니다.
 
 ## 데이터
 
@@ -97,4 +97,4 @@ cron 방식 작업은 `addContextToSchedule()` 로 모은 메시지가 있을 �
 패키지를 불러올 때 현재 폴더의 `.env` 를 자동으로 읽습니다.
 
 **Node.js 18 에서 오류가 나요.**
-Node.js 20.19 이상이 필요합니다(의존성 `uuid` 가 ESM 전용이라 `require(esm)` 지원이 필요합니다).
+Node.js 22.12 이상이 필요합니다(의존성 `uuid` 가 ESM 전용이라 `require(esm)` 지원이 필요하고, CI 는 22·24·26 에서 돌립니다).

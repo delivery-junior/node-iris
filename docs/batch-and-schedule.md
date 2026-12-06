@@ -6,7 +6,8 @@
 ## 시작 작업 — `@BootstrapController` + `@Bootstrap(priority)`
 
 `bot.run()` 이 Iris 에 연결하기 **전에** 순서대로 한 번 실행됩니다.
-`priority` 숫자가 **작을수록 먼저** 실행됩니다(기본 0). 예외가 나도 다음 작업과 봇 시작은 계속됩니다.
+`priority` 숫자가 **작을수록 먼저** 실행됩니다(기본 0, 음수 가능). 같은 숫자는 등록 순서대로 실행됩니다.
+예외가 나도 다음 작업과 봇 시작은 계속됩니다.
 
 ```ts
 import { Bootstrap, BootstrapController, Bot } from '@delivery-junior/node-iris';
@@ -35,9 +36,11 @@ export class Startup {
 - 메서드는 `(contexts: ChatContext[]) => Promise<void>` 입니다. `contexts` 는 지난 실행 이후
   `addContextToSchedule()` 로 모은 메시지이고, 실행 뒤 비워집니다.
 - `scheduleId` 를 생략하면 `클래스이름.메서드이름` 입니다.
-- **간격 방식** 은 모은 메시지가 없어도 매번 실행됩니다(빈 배열).
-- **cron 방식** 은 모은 메시지가 **있을 때만** 실행됩니다. 메시지와 관계없이 정해진 시각에 무언가 하려면
-  간격 방식을 쓰거나, 직접 타이머를 쓰세요.
+- **간격 방식**, **cron 방식** 모두 모은 메시지가 없어도 정해진 때마다 실행됩니다(빈 배열).
+  (1.7 이하에서는 cron 방식이 모은 메시지가 있을 때만 실행됐습니다. 메시지가 없을 때 건너뛰려면
+  메서드 첫 줄에 `if (contexts.length === 0) return;` 을 넣으세요.)
+- cron 작업은 `bot.run()`(스케줄러 시작) 뒤에만 실행됩니다. 시간대는 봇이 도는 서버의 시간대입니다.
+- 같은 작업이 아직 실행 중이면 다음 차례는 건너뜁니다(겹쳐 실행하지 않음). 실행 중에 모인 메시지는 다음 실행으로 넘어갑니다.
 - 간격은 1초 단위로 확인하므로 1초보다 짧게 잡아도 1초마다 실행됩니다.
 
 ```ts
@@ -70,8 +73,8 @@ export class Collect extends BaseController {
 }
 ```
 
-> 같은 이름의 `addContextToSchedule` 함수가 패키지 루트에도 있지만 이 함수는 로그만 남기고
-> 아무것도 모으지 않습니다. 반드시 `BatchScheduler.getInstance().addContextToSchedule()` 을 쓰세요.
+> 패키지 루트의 `addContextToSchedule(scheduleId, context)` 도 같은 일을 합니다(1.8.0 부터. 1.7 이하에서는 로그만 남겼습니다).
+> 없는 `scheduleId` 면 경고 로그만 남깁니다.
 
 ## 예약 메시지 — `scheduleMessage` + `@ScheduleMessage(key)`
 
@@ -137,7 +140,7 @@ console.log(scheduler.getAllScheduleTaskStatus(), scheduler.getAllScheduledMessa
 ## 실행 순서
 
 1. `bot.run()`
-2. 시작 작업(`@Bootstrap`, 우선순위 오름차순)
+2. 시작 작업(`@Bootstrap`, 우선순위 오름차순 — 작은 숫자 먼저)
 3. 스케줄러 시작(간격·cron 작업, 예약 메시지 확인)
 4. 메시지 큐 시작
 5. Iris 연결 → 이벤트 처리

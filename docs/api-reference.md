@@ -50,6 +50,7 @@ new Bot(name: string, irisUrl: string, options?: BotOptions)
 | `httpMode` | `boolean` | `false` | 웹훅 모드 |
 | `webhookPort` | `number` | `3001` | 웹훅 포트 |
 | `webhookPath` | `string` | `/webhook/message` | 웹훅 경로 |
+| `bannedUsers` | `Array<string \| number \| bigint>` | `BANNED_USERS` 환경 변수, 없으면 `[]` | `@IsNotBanned` 차단 목록. 빈 목록 = 아무도 막지 않음 |
 
 ### 속성·메서드
 
@@ -59,7 +60,7 @@ new Bot(name: string, irisUrl: string, options?: BotOptions)
 | `api: IrisAPI` | 기본 연결의 Iris API |
 | `run(): Promise<void>` | 시작 작업 → 스케줄러 → 큐 → 연결. 단일 연결 모드에서는 연결이 끝날 때까지(보통 계속) 대기 |
 | `stop(): void` | 스케줄러·큐·연결·웹훅 종료 |
-| `on(event, handler)` | `'chat' \| 'message' \| 'new_member' \| 'del_member' \| 'feed' \| 'unknown' \| 'error'` |
+| `on(event, handler)` | `'chat' \| 'message' \| 'new_member' \| 'del_member' \| 'feed' \| 'unknown' \| 'error'`. `error` 는 컨트롤러 메서드·핸들러 예외를 `ErrorContext` 로 받음 |
 | `off(event, handler)` | 핸들러 제거 |
 | `onEvent(name)` | 메서드 데코레이터 형태로 핸들러 등록 |
 | `addController(controller)` / `addControllers(...controllers)` | 컨트롤러 인스턴스 등록 |
@@ -254,7 +255,10 @@ link.send(receiverName, templateId, templateArgs, appKey?, origin?, searchExact 
 | `getScheduleMethods(controller)`, `getScheduleMessageMethods(controller)`, `getBootstrapMethods(controller)` | 인스턴스에서 해당 메서드 목록 |
 | `clearUserThrottle(userId)`, `clearAllThrottle()` | `@Throttle` 기록 지우기 |
 | `scheduleMessage(id, roomId, message, scheduledTime, metadata?)` | 예약 메시지 (`BatchScheduler.scheduleMessage` 와 같음) |
-| `addContextToSchedule(scheduleId, context)` | **로그만 남김**. 실제로 모으려면 `BatchScheduler.getInstance().addContextToSchedule()` |
+| `addContextToSchedule(scheduleId, context)` | 작업에 메시지 모으기 (`BatchScheduler.getInstance().addContextToSchedule()` 와 같음) |
+| `setBannedUsers(ids)`, `addBannedUser(id)`, `removeBannedUser(id): boolean`, `getBannedUsers(): string[]` | `@IsNotBanned` 차단 목록 (기본 빈 목록 = 아무도 막지 않음) |
+| `setBanChecker(fn \| null)` | `(userId, context) => boolean \| Promise<boolean>` 로 차단 여부 직접 판단 |
+| `isUserBanned(userId, context): Promise<boolean>`, `parseBannedUsers(text): string[]` | 차단 여부 확인 / 쉼표 구분 문자열 → ID 목록 |
 | `debugDecoratorMetadata(controller)`, `debugRoomRestrictions(method, controllerClass?)` | 디버그 출력 |
 
 ---
@@ -266,11 +270,11 @@ link.send(receiverName, templateId, templateArgs, appKey?, origin?, searchExact 
 | 메서드 | 설명 |
 | --- | --- |
 | `registerScheduleTask(id, intervalMs, handler)` | 간격 작업 |
-| `registerCronTask(id, cron, handler)` | cron 작업 (모은 메시지가 있을 때만 실행) |
+| `registerCronTask(id, cron, handler)` | cron 작업 (정해진 시각마다 실행, 모은 메시지가 없으면 빈 배열) |
 | `addContextToSchedule(id, context)` | 작업에 메시지 모으기 |
 | `scheduleMessage(id, roomId, message, time, metadata?)` | 예약 메시지 |
 | `cancelScheduledMessage(id): boolean` | 예약 취소 |
-| `registerBootstrapHandler(handler, priority = 0)` | 시작 작업 (작은 숫자 먼저) |
+| `registerBootstrapHandler(handler, priority = 0)` | 시작 작업 (작은 숫자 먼저, 같으면 등록 순서) |
 | `runBootstrap()` | 시작 작업 실행 (`bot.run()` 이 호출) |
 | `start()` / `stop()` | 시작·중지 (`bot.run()` / `bot.stop()` 이 호출) |
 | `enableScheduleTask(id)` / `disableScheduleTask(id)` / `removeScheduleTask(id)` | 작업 관리 |
@@ -279,7 +283,7 @@ link.send(receiverName, templateId, templateArgs, appKey?, origin?, searchExact 
 | `getScheduledMessageStatus(id)`, `getAllScheduledMessageStatus()` | `ScheduledMessage` |
 
 타입: `ScheduledMessage { id, roomId, message, scheduledTime, isProcessed, metadata? }`,
-`ScheduleTask { id, interval?, cronExpression?, handler, lastRun, contexts, isActive }`,
+`ScheduleTask { id, interval?, cronExpression?, handler, lastRun, contexts, isActive, isRunning? }`,
 `BootstrapHandler { handler, priority }`.
 
 ---
@@ -317,7 +321,7 @@ import { Config } from '@delivery-junior/node-iris';
 const config = Config.getInstance();
 config.irisUrl;     // IRIS_URL
 config.maxWorkers;  // MAX_WORKERS (number | undefined)
-config.bannedUsers; // BANNED_USERS (쉼표 구분 → string[])
+config.bannedUsers; // BANNED_USERS (쉼표 구분 → string[]). @IsNotBanned 는 Bot 이 이 값을 읽어 씁니다
 config.get('irisUrl'); config.getAll(); config.update('irisUrl', '127.0.0.1:3000');
 ```
 

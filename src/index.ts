@@ -198,7 +198,16 @@ export {
   scheduleMessage,
   Throttle,
   UnknownController,
+  // 차단 목록 (@IsNotBanned)
+  setBannedUsers,
+  addBannedUser,
+  removeBannedUser,
+  getBannedUsers,
+  setBanChecker,
+  isUserBanned,
+  parseBannedUsers,
 } from './decorators';
+export type { BanChecker } from './decorators';
 
 // Utils
 export { Config } from './utils/config';
@@ -214,7 +223,7 @@ export type {
 } from './services/bot/Bot';
 
 // Version
-export const version = '1.7.0';
+export const version = '1.8.0';
 export const irispy_client_version = '0.2.2';
 
 // Default export is the Bot class for convenience

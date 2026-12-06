@@ -107,7 +107,7 @@ export function ScheduleMessage(key: string) {
 
 /**
  * Bootstrap decorator for initialization methods
- * @param priority - 실행 우선순위 (높을수록 먼저 실행)
+ * @param priority - 실행 우선순위 (숫자가 작을수록 먼저 실행, 기본 0. 같으면 등록 순서)
  */
 export function Bootstrap(priority: number = 0) {
   return function (
@@ -234,19 +234,14 @@ export function getBootstrapMethods(controller: any): Array<{
 }
 
 /**
- * Add a ChatContext to a scheduled task
+ * 메시지(ChatContext)를 스케줄 작업에 모읍니다.
+ * BatchScheduler.getInstance().addContextToSchedule() 과 같습니다.
  */
 export function addContextToSchedule(
   scheduleId: string,
   context: ChatContext
 ): void {
-  // This would typically interact with the BatchScheduler
-  // Implementation depends on your specific scheduling needs
-  console.log(`Adding context to schedule ${scheduleId}:`, {
-    roomId: context.room.getIdAsString(),
-    userId: context.sender.getIdAsString(),
-    message: context.message.msg,
-  });
+  BatchScheduler.getInstance().addContextToSchedule(scheduleId, context);
 }
 
 /**

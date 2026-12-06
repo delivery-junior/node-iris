@@ -10,7 +10,7 @@ import {
   getRegisteredControllers,
   isCommandMatch,
 } from '@/decorators';
-import { ChatContext } from '@/types/models/classes';
+import { ChatContext, ErrorContext } from '@/types/models/classes';
 import { FeedType } from '@/types/models/feed-types';
 import { Message } from '@/types/models/message';
 import { EventEmitter } from '@/utils/event-emitter';
@@ -78,6 +78,30 @@ export class EventManager {
    */
   emit(event: string, args: any[]): void {
     this.emitter.emit(event, args);
+  }
+
+  /**
+   * 컨트롤러 메서드에서 난 예외를 'error' 이벤트(bot.on('error'), @ErrorController)로 전달합니다.
+   * 'error' 이벤트 처리 중 난 예외는 다시 'error' 로 보내지 않고 로그만 남기므로 반복되지 않습니다.
+   */
+  private reportError(
+    event: string,
+    func: Function,
+    error: unknown,
+    args: any[]
+  ): void {
+    if (event === 'error') return;
+    const exception =
+      error instanceof Error
+        ? error
+        : Object.assign(new Error(String(error)), { cause: error });
+    try {
+      this.emitter.emit('error', [
+        new ErrorContext(event, func, exception, args),
+      ]);
+    } catch (emitError) {
+      this.logger.error('Failed to emit error event', emitError);
+    }
   }
 
   /**
@@ -261,6 +285,7 @@ export class EventManager {
           await handler.call(controller, context);
         } catch (error) {
           this.logger.error('Error executing OnMessage handler', error);
+          this.reportError('message', handler, error, [context]);
         }
       }
 
@@ -345,6 +370,7 @@ export class EventManager {
                 error,
                 { command: fullCommand, methodName, sender: senderName }
               );
+              this.reportError('message', method, error, [context]);
             }
           }
         }
@@ -391,6 +417,7 @@ export class EventManager {
               'Error executing decorated method in NewMemberController',
               error
             );
+            this.reportError('new_member', method, error, [context]);
           }
         }
       } catch (error) {
@@ -438,6 +465,7 @@ export class EventManager {
               'Error executing decorated method in DeleteMemberController',
               error
             );
+            this.reportError('del_member', method, error, [context]);
           }
         }
       } catch (error) {
@@ -532,6 +560,7 @@ export class EventManager {
             await handler.call(controller, context);
           } catch (error) {
             this.logger.error('Error executing feed handler', error);
+            this.reportError('feed', handler, error, [context]);
           }
         }
 
@@ -572,6 +601,7 @@ export class EventManager {
               'Error executing decorated method in FeedController',
               error
             );
+            this.reportError('feed', method, error, [context]);
           }
         }
       } catch (error) {
@@ -616,6 +646,7 @@ export class EventManager {
               'Error executing decorated method in UnknownController',
               error
             );
+            this.reportError('unknown', method, error, [context]);
           }
         }
       } catch (error) {
@@ -665,6 +696,7 @@ export class EventManager {
               'Error executing decorated method in ChatController',
               error
             );
+            this.reportError('chat', method, error, [context]);
           }
         }
       } catch (error) {

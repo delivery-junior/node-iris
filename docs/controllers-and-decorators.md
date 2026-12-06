@@ -18,7 +18,7 @@ Iris 에서 이벤트 하나가 오면 `ChatContext` 가 만들어지고, 먼저
 | `del_member` | `DELMEM` | 퇴장 | `@DeleteMemberController` |
 | `feed` | `FEED`, `SYNCDLMSG`, `SYNCMODMSG`, `JOINLINK`, `SYNCJOIN`, `KICKED`, `SYNCMEMT`, `SYNCREWR` | 피드(삭제, 가리기, 내보내기, 권한 변경 …) | `@FeedController` |
 | `unknown` | 그 밖 | 알 수 없는 이벤트 | `@UnknownController` |
-| `error` | — | `bot.on()` 핸들러의 예외·시간 초과 | `@ErrorController` |
+| `error` | — | 컨트롤러 메서드·`bot.on()` 핸들러의 예외·시간 초과 | `@ErrorController` |
 
 ## 두 가지 작성 방법
 
@@ -237,7 +237,7 @@ export class FeedWatcher extends BaseController {
 | `@IsAdmin` | 보낸 사람이 오픈채팅 방장(`HOST`)·부방장(`MANAGER`)일 때 |
 | `@HasRole(roles \| fn, label?, onDenied?)` | 역할이 목록에 있거나 검사 함수가 `true` 일 때 |
 | `@Throttle(maxCalls, windowMs, onLimited?)` | 같은 방·같은 사람이 `windowMs` 안에 `maxCalls` 번 이하일 때 |
-| `@IsNotBanned` | 차단되지 않은 사용자일 때 (현재는 차단 목록이 비어 있어 항상 통과 — [FAQ](./faq.md) 참고) |
+| `@IsNotBanned` | 차단 목록에 없는 사용자일 때. 목록은 Bot 옵션 `bannedUsers` / `BANNED_USERS` / `setBannedUsers()` 로 지정하며, 지정하지 않으면(빈 목록) 아무도 막지 않음 — [차단 목록](#차단-목록) |
 
 ```ts
 import {
@@ -299,6 +299,32 @@ export class AdminRoomOnly extends BaseController {
 }
 ```
 
+### 차단 목록
+
+`@IsNotBanned`(와 함수형 `isNotBanned`)이 쓰는 목록입니다. **기본값은 빈 목록이고, 빈 목록은 아무도 막지 않습니다**
+(설정하지 않으면 동작이 바뀌지 않음). 목록은 프로세스 전체에서 하나이며 `Bot` 인스턴스끼리 공유합니다.
+
+- `new Bot(..., { bannedUsers: [...] })`: 봇을 만들 때 목록을 이 값으로 바꿉니다.
+- 옵션이 없으면 환경 변수 `BANNED_USERS`(쉼표 구분)가 비어 있지 않을 때 그 값으로 바꿉니다.
+- 실행 중: `setBannedUsers(ids)`, `addBannedUser(id)`, `removeBannedUser(id)`, `getBannedUsers()`.
+- `setBanChecker(fn)`: `(userId, context) => boolean | Promise<boolean>`. 목록에 없어도 `true` 면 차단. `null` 로 해제.
+- ID 는 문자열로 비교합니다(`context.sender.getIdAsString()`). 숫자·`bigint` 도 넘길 수 있습니다.
+
+```ts
+import { BaseController, BotCommand, ChatContext, IsNotBanned, MessageController, setBannedUsers } from '@delivery-junior/node-iris';
+
+setBannedUsers(['1234567890']);
+
+@MessageController
+export class Games extends BaseController {
+  @BotCommand('!뽑기')
+  @IsNotBanned
+  async draw(context: ChatContext) {
+    await context.reply('당첨!');
+  }
+}
+```
+
 ### `@AllowOwnMessage`
 
 기본적으로 컨트롤러의 명령어·`@On…Message` 핸들러·`@ChatController` 는 봇 자신이 보낸 메시지에
@@ -345,8 +371,9 @@ bot.on('message', async (context: ChatContext) => {
 
 ## 그 밖의 컨트롤러
 
-- `@ErrorController`: `bot.on()` 핸들러에서 난 예외가 `ErrorContext` 로 전달됩니다.
-  컨트롤러 메서드의 예외는 라이브러리가 잡아 로그로만 남기므로 여기로 오지 않습니다.
+- `@ErrorController`: 컨트롤러 메서드와 `bot.on()` 핸들러에서 난 예외(시간 초과 포함)가 `ErrorContext` 로
+  전달됩니다(`event`: 이벤트 이름, `func`: 예외가 난 메서드, `exception`, `args`: `[context]`).
+  예외는 먼저 로그로 남고, 여기서 다시 예외가 나도 로그만 남기고 반복 전달하지 않습니다.
 - `@ChatController`(별칭 `@Controller`): 모든 이벤트를 받습니다. 봇 자신의 이벤트는 걸러집니다.
 - `@BatchController`, `@BootstrapController`: [배치·스케줄](./batch-and-schedule.md)
 

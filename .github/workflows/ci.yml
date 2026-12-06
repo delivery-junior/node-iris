@@ -19,10 +19,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: [20, 22, 24]
+        # pnpm 11 은 Node 22.13 이상에서만 동작합니다 (Node 20 은 2026-04 지원 종료).
+        # 26 은 운영 봇이 쓰는 버전입니다.
+        node: [22, 24, 26]
     steps:
       - uses: actions/checkout@v4
 
+      # pnpm 버전은 package.json 의 packageManager 를 따릅니다
       - uses: pnpm/action-setup@v4
 
       - uses: actions/setup-node@v4

@@ -2,7 +2,29 @@
 
 이 프로젝트는 [유의적 버전](https://semver.org/lang/ko/)을 따릅니다.
 
-## 1.7.0 — `@delivery-junior/node-iris` 첫 공개 배포
+## 1.8.0 — `@delivery-junior/node-iris` 첫 공개 배포
+
+패키지 이름을 `@delivery-junior/node-iris` 로 정한 뒤 처음 npm 에 올리는 버전입니다.
+1.7.0 은 npm 에 배포되지 않았으므로, **1.8.0 은 아래 1.7.0 항목을 모두 포함합니다.**
+import 경로를 바꾸는 것 외에, 아래 "동작 변경" 을 확인하세요.
+
+### 동작 변경 (1.8.0)
+
+- **`error` 이벤트로 컨트롤러 예외 전달**: 컨트롤러 메서드(명령어, `@OnMessage`, 피드·입장·퇴장·`chat`·`unknown` 핸들러)에서 난 예외가 로그에 더해 `error` 이벤트(`bot.on('error')`, `@ErrorController`)로 `ErrorContext { event, func, exception, args: [context] }` 와 함께 전달됩니다. 이전에는 로그로만 남았습니다. `error` 처리기 안에서 난 예외는 로그만 남기고 다시 전달하지 않습니다(반복 없음).
+- **cron `@Schedule`**: 모은 메시지가 없어도 정해진 시각마다 실행합니다(빈 배열 전달). 이전에는 `addContextToSchedule()` 로 모은 메시지가 있을 때만 실행됐습니다. 그 동작이 필요하면 메서드 첫 줄에 `if (contexts.length === 0) return;`.
+- **cron 작업 시작 시점**: 등록 즉시가 아니라 스케줄러 시작(`bot.run()`) 때 시작합니다. 같은 ID 로 다시 등록하거나 `removeScheduleTask()` 하면 이전 cron 을 멈춥니다.
+- **스케줄 작업 겹침 방지**: 간격·cron 작업이 아직 실행 중이면 다음 차례를 건너뜁니다. 이전에는 실행이 1초보다 오래 걸리면 끝날 때까지 1초마다 다시 실행됐습니다. 느린 작업이 다른 작업·예약 메시지 처리를 막지 않으며, 실행 중에 모인 메시지는 버려지지 않고 다음 실행으로 넘어갑니다.
+- **루트 `addContextToSchedule()`**: 로그만 남기던 것을 `BatchScheduler.getInstance().addContextToSchedule()` 으로 넘겨 실제로 모읍니다.
+- **`@IsNotBanned` 차단 목록**: 설정할 수 있게 했습니다 — Bot 옵션 `bannedUsers`, 환경 변수 `BANNED_USERS`(쉼표 구분, 옵션이 없을 때), `setBannedUsers` / `addBannedUser` / `removeBannedUser` / `getBannedUsers` / `setBanChecker` / `isUserBanned` / `parseBannedUsers`. **기본값은 빈 목록이고 빈 목록은 아무도 막지 않으므로**, 설정하지 않으면 동작은 이전과 같습니다. 주의: 이전에 `BANNED_USERS` 를 넣어 두었다면(이전에는 무시됨) 이제 실제로 적용됩니다.
+- **`@Bootstrap` 우선순위**: 동작은 그대로(숫자가 작을수록 먼저, 같으면 등록 순서)이고, 반대로 적혀 있던 데코레이터 주석을 고쳤습니다.
+
+### 패키지 (1.8.0)
+
+- 쓰지 않는 의존성 `sharp`, `lodash`(`@types/lodash`)를 뺐습니다. 설치가 가벼워지고 네이티브 빌드가 필요 없습니다.
+- `engines.node` 를 `>=22.12.0` 으로 올렸습니다 (Node 20 은 2026-04 지원 종료). CI 는 Node 22·24·26 에서 돌립니다.
+- npm 배포를 Trusted Publishing(OIDC)으로 바꿨습니다. npm 토큰을 쓰지 않으며 provenance 가 자동으로 붙습니다.
+
+## 1.7.0 — 배포되지 않음 (1.8.0 에 포함)
 
 패키지 이름을 `@delivery-junior/node-iris` 로 정했습니다. API 는 같으며 import 경로만 바꾸면 됩니다.
 
@@ -10,7 +32,7 @@
 
 - 패키지 이름을 `@delivery-junior/node-iris` 로, 저장소를 `github.com/delivery-junior/node-iris` 로 옮기고 오픈소스로 공개했습니다.
 - `exports` 필드를 추가했습니다. 패키지 루트(`@delivery-junior/node-iris`)와 `package.json` 만 불러올 수 있으며, `dist/...` 내부 경로를 직접 불러오던 코드는 루트 import 로 바꿔야 합니다.
-- `engines.node` 를 `>=20.19.0` 으로 명시했습니다 (의존성 `uuid` 가 ESM 전용).
+- `engines.node` 를 명시했습니다 (의존성 `uuid` 가 ESM 전용. 1.8.0 에서 `>=22.12.0`).
 - 타입 선언(`.d.ts`)에 남아 있던 내부 경로 별칭(`@/…`)을 상대 경로로 바꿨습니다. 이전에는 설치한 쪽에서 `bot.api` 등 일부 타입이 `any` 로 떨어지거나, `skipLibCheck: false` 일 때 오류가 났습니다.
 - 타입 선언이 참조하는 `@types/ws`, `@types/node-cron` 을 `dependencies` 로 옮겼습니다.
 - `ScheduledMessage`, `ScheduleTask`, `BootstrapHandler` 타입을 패키지 루트에서 내보냅니다.
