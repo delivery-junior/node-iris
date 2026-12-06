@@ -51,7 +51,7 @@ export class ControllerManager {
    * Register multiple controllers
    */
   addControllers(...controllers: BaseController[]): void {
-    controllers.forEach((controller) => this.addController(controller));
+    for (const controller of controllers) this.addController(controller);
   }
 
   /**

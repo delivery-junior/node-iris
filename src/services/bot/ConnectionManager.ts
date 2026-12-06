@@ -24,6 +24,17 @@ export interface ConnectionManagerOptions {
 }
 
 /**
+ * ws 가 넘겨주는 메시지 데이터(Buffer, Buffer[], ArrayBuffer)를 UTF-8 문자열로 바꿉니다.
+ * (`ArrayBuffer.toString()` 은 "[object ArrayBuffer]" 를 돌려주므로 직접 변환)
+ */
+export function rawDataToString(data: WebSocket.Data): string {
+  if (typeof data === 'string') return data;
+  if (Buffer.isBuffer(data)) return data.toString('utf8');
+  if (Array.isArray(data)) return Buffer.concat(data).toString('utf8');
+  return Buffer.from(data as ArrayBuffer).toString('utf8');
+}
+
+/**
  * WebSocket 프레임을 IrisRequest 로 바꿉니다.
  * 채팅 이벤트가 아닌 프레임(`{ success, message }` 등)은 null.
  */
@@ -174,7 +185,7 @@ export class ConnectionManager {
 
       ws.on('message', (data: WebSocket.Data) => {
         try {
-          const request = parseIrisFrame(data.toString());
+          const request = parseIrisFrame(rawDataToString(data));
           if (!request) return;
 
           if (this.onMessageCallback) {

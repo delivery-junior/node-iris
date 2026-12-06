@@ -202,7 +202,9 @@ export class BatchScheduler {
 
     this.isRunning = true;
     this.timer = setInterval(() => {
-      this.tick();
+      this.tick().catch((error) => {
+        this.logger.error('Schedule tick failed:', error);
+      });
     }, this.tickInterval);
 
     // cron 작업들 시작

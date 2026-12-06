@@ -2,7 +2,7 @@ import WebSocket = require('ws');
 import { IrisAPI } from '@/services/core/IrisAPI';
 import { IrisRequest } from '@/types/models/base';
 import { Logger } from '@/utils/logger';
-import { parseIrisFrame } from './ConnectionManager';
+import { parseIrisFrame, rawDataToString } from './ConnectionManager';
 
 export interface ConnectionConfig {
   id: string;
@@ -338,7 +338,7 @@ export class MultiConnectionManager {
 
       ws.on('close', (code, reason) => {
         this.logger.debug(
-          `WebSocket closed for ${connectionId}: ${code} - ${reason}`
+          `WebSocket closed for ${connectionId}: ${code} - ${reason.toString()}`
         );
         if (state.ws === ws) state.ws = undefined;
         fail(
@@ -356,7 +356,7 @@ export class MultiConnectionManager {
     if (!state) return;
 
     try {
-      const request = parseIrisFrame(data.toString());
+      const request = parseIrisFrame(rawDataToString(data));
       // 채팅 이벤트가 아닌 프레임은 무시
       if (!request) return;
 
@@ -404,7 +404,9 @@ export class MultiConnectionManager {
     }
 
     this.healthCheckTimer = setInterval(() => {
-      this.performHealthCheck();
+      this.performHealthCheck().catch((error) => {
+        this.logger.error('Health check failed:', error);
+      });
     }, this.options.healthCheckInterval);
   }
 

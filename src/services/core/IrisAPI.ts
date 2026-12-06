@@ -119,9 +119,8 @@ export class IrisAPI implements IIrisAPI {
     this.irisEndpoint = trimTrailingSlashes(irisEndpoint);
     this.memberCacheTtlMs = options.memberCacheTtlMs ?? 30000;
     // Semgrep rules_lgpl_javascript_ssrf_rule-node-ssrf 오탐: 봇을 만드는 개발자가 설정한 Iris 주소로만 요청
-    // nosemgrep
     this.httpClient = axios.create({
-      baseURL: this.irisEndpoint,
+      baseURL: this.irisEndpoint, // nosemgrep
       timeout: options.timeout ?? 30000,
       headers: {
         'Content-Type': 'application/json',
@@ -1006,7 +1005,7 @@ export class IrisAPI implements IIrisAPI {
    */
   async processCommand(command: 'stop' | 'restart'): Promise<any> {
     if (command !== 'stop' && command !== 'restart') {
-      throw new Error(`Invalid process command: ${command}`);
+      throw new Error(`Invalid process command: ${String(command)}`);
     }
     return this.request('POST', '/process-command', { body: { command } });
   }

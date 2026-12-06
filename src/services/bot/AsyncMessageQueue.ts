@@ -83,7 +83,7 @@ export class AsyncMessageQueue {
       maxConcurrent: this.options.maxConcurrent,
       maxQueueSize: this.options.maxQueueSize,
     });
-    this.processQueue();
+    this.runQueue();
   }
 
   /**
@@ -139,7 +139,7 @@ export class AsyncMessageQueue {
     });
 
     // 큐 처리 트리거
-    this.processQueue();
+    this.runQueue();
 
     return true;
   }
@@ -147,6 +147,13 @@ export class AsyncMessageQueue {
   /**
    * 큐 처리 (메인 루프)
    */
+  /** processQueue 를 기다리지 않고 실행하되, 예외는 로그로 남깁니다 (unhandled rejection 방지) */
+  private runQueue(): void {
+    this.processQueue().catch((error) => {
+      this.logger.error('Message queue processing failed:', error);
+    });
+  }
+
   private async processQueue(): Promise<void> {
     if (!this.isRunning) return;
 
@@ -160,13 +167,19 @@ export class AsyncMessageQueue {
       this.processing.add(message.id);
 
       // 비동기로 처리 (await 하지 않음 - 병렬 처리)
-      this.processMessage(message).finally(() => {
-        this.processing.delete(message.id);
-        // 처리 완료 후 다음 메시지 처리 시도
-        if (this.isRunning && this.queue.length > 0) {
-          setImmediate(() => this.processQueue());
-        }
-      });
+      this.processMessage(message)
+        .catch((error) => {
+          this.logger.error('Message processing failed:', error);
+        })
+        .finally(() => {
+          this.processing.delete(message.id);
+          // 처리 완료 후 다음 메시지 처리 시도
+          if (this.isRunning && this.queue.length > 0) {
+            setImmediate(() => {
+              this.runQueue();
+            });
+          }
+        });
     }
   }
 
@@ -186,10 +199,9 @@ export class AsyncMessageQueue {
     try {
       // 타임아웃 처리 (끝나면 타이머를 바로 해제해서 메시지마다 타이머가 쌓이지 않게 함)
       const timeoutPromise = new Promise<never>((_, reject) => {
-        timeoutTimer = setTimeout(
-          () => reject(new Error('Message processing timeout')),
-          this.options.processingTimeout
-        );
+        timeoutTimer = setTimeout(() => {
+          reject(new Error('Message processing timeout'));
+        }, this.options.processingTimeout);
       });
 
       try {
