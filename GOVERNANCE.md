@@ -25,17 +25,18 @@ GitHub 조직 `delivery-junior` 의 소유자(owner)와 npm 스코프 `@delivery
 
 ## 메인테이너가 활동할 수 없을 때 (연속성)
 
-**현재 상태(사실)**: 저장소 쓰기·GitHub 조직 소유권·npm 배포 권한을 가진 사람은 메인테이너 한 명뿐입니다.
-다른 사람에게 위임된 권한이나 열쇠 보관 절차는 **아직 없습니다**. 즉, 메인테이너가 갑자기 활동할 수 없게 되면
-새 릴리스·PR 병합·이슈 정리를 이어 갈 사람이 정해져 있지 않습니다.
+**현재 상태(사실)**: 메인테이너(@delivery-jr) 외에 두 번째 메인테이너 계정 @delivery-jr-automate 가 있습니다.
+이 계정은 회사 대표와 유지보수 팀이 함께 쓰며, GitHub 조직 `delivery-junior` 소유자(owner)와 이 저장소 관리자(admin) 권한,
+npm 패키지 쓰기(read-write) 권한을 가지고 있습니다. 그래서 메인테이너가 갑자기 활동할 수 없게 되어도
+PR 병합·릴리스(GitHub 릴리스 → npm Trusted Publishing)·보안 제보 처리를 이어 갈 수 있습니다.
 
-그래도 사용자가 할 수 있는 일:
+그 밖에 사용자가 할 수 있는 일:
 
 - 코드는 MIT 라이선스이고 저장소·npm 배포본은 공개되어 있으므로, 누구나 포크해서 이어 갈 수 있습니다.
 - npm 배포본은 소스 태그에서 똑같이 다시 빌드됩니다(재현 가능한 빌드, [SECURITY.md](./SECURITY.md#배포본-검증)).
 - 메인테이너가 응답하지 않으면(이슈·보안 제보에 30일 넘게 답이 없으면) 이슈에 그 사실을 남겨 다른 사용자가 알 수 있게 해 주세요.
 
-공동 메인테이너가 생기면 이 문서에 이름과 권한을 적고, 조직 소유자·npm 권한을 두 명 이상으로 늘립니다.
+권한을 가진 사람이나 계정이 바뀌면 이 문서에 이름과 권한을 적습니다.
 
 ## 이 문서 바꾸기
 
@@ -43,8 +44,9 @@ GitHub 조직 `delivery-junior` 의 소유자(owner)와 npm 스코프 `@delivery
 
 ---
 
-**English summary**: node-iris has a single maintainer, @delivery-jr, who reviews and merges all pull requests,
+**English summary**: node-iris has one primary maintainer, @delivery-jr, who reviews and merges all pull requests,
 cuts releases, handles security reports and enforces the [Code of Conduct](./CODE_OF_CONDUCT.md). Every change
-(including the maintainer's own) goes through a pull request that must pass CI and CodeQL. There is currently
-**no second person** with commit, org-owner or npm-publish rights, so continuity if the maintainer becomes
-unavailable is not guaranteed; the code is MIT-licensed and releases are reproducible, so the project can be forked.
+(including the maintainer's own) goes through a pull request that must pass CI and CodeQL. A second maintainer account,
+@delivery-jr-automate, shared by the company CEO and the maintenance team, has GitHub org owner + repo admin access
+and npm read-write access to the package, so work can continue if the primary maintainer is unavailable.
+The code is MIT-licensed and releases are reproducible, so the project can also be forked.

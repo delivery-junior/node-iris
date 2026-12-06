@@ -15,7 +15,7 @@ pnpm run typecheck:examples # examples/ 컴파일 확인
 pnpm run lint               # ESLint (오류가 있으면 실패)
 pnpm run check:docs         # README·docs 의 ```ts 코드 블록 컴파일 확인 (build 후)
 pnpm run format:check       # Prettier 형식 검사 (pnpm run format 으로 고침)
-pnpm run coverage           # 테스트 + 커버리지 보고 (build 후, 줄·분기·함수 %)
+pnpm run coverage           # 테스트 + 커버리지 (build 후, src/ 기준 줄·분기·함수 %, lcov.info 생성, 줄 80% 미만이면 실패)
 ```
 
 CI([`ci.yml`](./.github/workflows/ci.yml))가 풀 리퀘스트마다 Node 22·24·26 에서 위 명령을 모두 실행합니다.

@@ -8,10 +8,15 @@
 
 [![npm](https://img.shields.io/npm/v/@delivery-junior/node-iris.svg)](https://www.npmjs.com/package/@delivery-junior/node-iris)
 [![CI](https://github.com/delivery-junior/node-iris/actions/workflows/ci.yml/badge.svg)](https://github.com/delivery-junior/node-iris/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/delivery-junior/node-iris/actions/workflows/codeql.yml/badge.svg)](https://github.com/delivery-junior/node-iris/actions/workflows/codeql.yml)
+[![codecov](https://codecov.io/gh/delivery-junior/node-iris/graph/badge.svg)](https://codecov.io/gh/delivery-junior/node-iris)
 [![license](https://img.shields.io/github/license/delivery-junior/node-iris)](./LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/delivery-junior/node-iris/badge)](https://scorecard.dev/viewer/?uri=github.com/delivery-junior/node-iris)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17550/badge)](https://www.bestpractices.dev/projects/17550)
 [![Codacy Badge](https://app.codacy.com/project/badge/Grade/a5ecd54d901f47219fba5466bb73d4be)](https://app.codacy.com/gh/delivery-junior/node-iris/dashboard)
+[![node](https://img.shields.io/node/v/@delivery-junior/node-iris)](./package.json)
+[![types](https://img.shields.io/npm/types/@delivery-junior/node-iris)](https://www.npmjs.com/package/@delivery-junior/node-iris)
+[![npm provenance](https://img.shields.io/badge/npm-provenance-blue?logo=npm)](https://www.npmjs.com/package/@delivery-junior/node-iris#provenance)
 
 [시작하기](./docs/getting-started.md) · [문서](#문서) · [예제](./docs/examples.md) · [프로젝트 생성기](https://github.com/delivery-junior/create-node-iris-app) · [npm](https://www.npmjs.com/package/@delivery-junior/node-iris) · [변경 내역](./CHANGELOG.md)
 

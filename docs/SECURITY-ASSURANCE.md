@@ -71,7 +71,7 @@
 
 ## 6. 검증 방법
 
-- CI: Node 22·24·26 에서 타입 검사(strict)·ESLint·Prettier·테스트(커버리지 측정)·문서 코드 컴파일.
+- CI: Node 22·24·26 에서 타입 검사(strict)·ESLint·Prettier·테스트(커버리지 측정 — 줄 80% 미만이면 실패, Codecov 업로드)·문서 코드 컴파일.
 - 정적 분석: CodeQL(PR·main·주간), Codacy(PR), OpenSSF Scorecard(주간).
 - 동적 분석: fast-check 속성 기반 테스트(무작위 입력)를 CI 에서 매번 실행.
 - 이 문서는 보안 관련 동작을 바꾸는 PR 에서 함께 고칩니다. 마지막 검토: 2026-12 (메인테이너).
