@@ -41,13 +41,13 @@ test('예시 컨트롤러(src/controllers)는 BaseController 를 상속하고 �
 });
 
 test('공개 진입점(dist/index)과 하위 묶음이 내보내는 이름은 모두 실제 값이 있다', () => {
-  for (const entry of [
-    'index.js',
-    'decorators/index.js',
-    'types/models/index.js',
-    'types/index.js',
-  ]) {
-    const mod = require(path.join(dist, entry));
+  const entries: Array<[string, Record<string, unknown>]> = [
+    ['index', require('../dist')],
+    ['decorators', require('../dist/decorators')],
+    ['types/models', require('../dist/types/models')],
+    ['types', require('../dist/types')],
+  ];
+  for (const [entry, mod] of entries) {
     const names = Object.keys(mod).filter((n) => n !== '__esModule');
     assert.ok(names.length > 0, entry);
     for (const name of names) {
