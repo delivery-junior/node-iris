@@ -94,8 +94,9 @@ export async function startFakeIris(
       const path = (req.url ?? '/').split('?')[0];
       requests.push({ method: req.method ?? 'GET', path, body });
 
+      // 테스트가 routes 에 직접 넣은 함수만 부름 (없거나 함수가 아니면 기본 응답)
       const route = routes.get(`${req.method} ${path}`);
-      const result = route?.(body, req);
+      const result = typeof route === 'function' ? route(body, req) : undefined;
       res.setHeader('Content-Type', 'application/json');
       if (result) {
         res.statusCode = result.status ?? 200;
