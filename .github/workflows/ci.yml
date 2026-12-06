@@ -36,8 +36,21 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run typecheck
       - run: pnpm run lint
+      - run: pnpm run format:check
       - run: pnpm run build
       - run: pnpm test
+      # 커버리지(줄·분기·함수 %)는 한 버전에서만 측정해 작업 요약에 남깁니다. 기준치로 실패시키지는 않습니다.
+      - name: Coverage
+        if: matrix.node == 24
+        run: |
+          set -o pipefail
+          pnpm run coverage | tee coverage.txt
+          {
+            echo '### Test coverage (Node built-in, dist/)'
+            echo '```'
+            grep -E '^ℹ (file|all files)' coverage.txt | sed 's/^ℹ //'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - run: pnpm run typecheck:examples
       - run: pnpm run check:docs
       - name: Pack (dry run)

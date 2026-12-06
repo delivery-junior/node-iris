@@ -49,8 +49,7 @@ export const decoratorMetadata = new Map<
     isMessageHandler?: boolean;
     allowedRooms?: string[];
     roleValidator?:
-      | string[]
-      | ((context: ChatContext) => Promise<boolean> | boolean);
+      string[] | ((context: ChatContext) => Promise<boolean> | boolean);
     roleLabel?: string;
   }
 >();

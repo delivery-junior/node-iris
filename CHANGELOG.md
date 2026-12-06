@@ -2,6 +2,15 @@
 
 이 프로젝트는 [유의적 버전](https://semver.org/lang/ko/)을 따릅니다.
 
+## 다음 버전 (미배포)
+
+코드 동작 변화는 없습니다.
+
+- 문서: 운영 방식(`GOVERNANCE.md`), 로드맵(`ROADMAP.md`), 행동 강령(`CODE_OF_CONDUCT.md`, Contributor Covenant 2.1),
+  구조(`docs/ARCHITECTURE.md`), 보안 요구 사항·보증(`docs/SECURITY-ASSURANCE.md`) 추가.
+  `CONTRIBUTING.md` 에 DCO 서명·코드 리뷰 기준·코딩 스타일, `SECURITY.md` 에 배포본 검증 방법(서명·출처 증명·재현 빌드) 추가.
+- 개발: CI 에서 Prettier 형식 검사(`format:check`)와 테스트 커버리지 측정(`coverage`, Node 내장) 실행. 형식만 맞춘 파일 5개.
+
 ## 1.8.2 — 버그 수정 + 속성 기반 테스트
 
 - `IrisAPI`: 주소 끝의 `/` 를 떼던 정규식(`/\/+$/`)을 반복문으로 바꿨습니다. `/` 가 아주 많이 반복된 입력에서 느려질 수 있다는 CodeQL 경고(`js/polynomial-redos`)를 고친 것으로, 결과는 같습니다.

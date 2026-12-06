@@ -15,11 +15,7 @@ export interface ConnectionState {
   id: string;
   url: string;
   status:
-    | 'disconnected'
-    | 'connecting'
-    | 'connected'
-    | 'reconnecting'
-    | 'error';
+    'disconnected' | 'connecting' | 'connected' | 'reconnecting' | 'error';
   ws?: WebSocket;
   api: IrisAPI;
   botId?: string;

@@ -56,8 +56,7 @@ export function IsReply(
  */
 export function HasRole(
   allowedRolesOrValidator:
-    | string[]
-    | ((context: ChatContext) => Promise<boolean> | boolean),
+    string[] | ((context: ChatContext) => Promise<boolean> | boolean),
   callbackOrLabel?:
     | string
     | ((
