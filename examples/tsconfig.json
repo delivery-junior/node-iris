@@ -2,7 +2,7 @@
   "compilerOptions": {
     "target": "ES2020",
     "module": "commonjs",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "lib": ["ES2020"],
     "strict": true,
     "esModuleInterop": true,
@@ -10,7 +10,6 @@
     "experimentalDecorators": true,
     "noEmit": true,
     "types": ["node"],
-    "baseUrl": ".",
     "paths": {
       "@delivery-junior/node-iris": ["../dist/index"]
     }
