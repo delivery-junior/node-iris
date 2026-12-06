@@ -12,6 +12,8 @@
 - 고침 (`Bot`): 예약 메시지(`scheduleMessage`) 리스너를 `run()` 할 때마다 공유 스케줄러에 새로 등록해서, 봇을 멈췄다 다시 `run()` 하면 같은 예약 메시지가 두 번 이상 전송되고 `stop()` 한 봇도 계속 전송하던 문제를 고쳤습니다. 이제 봇마다 한 번만 등록하고, 멈춘 봇은 보내지 않습니다.
 - 고침 (`Bot`): 시작 중(Bootstrap 실행·봇 정보 조회·다중 연결 시작을 기다리는 동안)에 `stop()` 하면 무시되고 그 뒤 연결·통계 타이머가 시작되던 문제. 이제 `run()` 이 남은 시작 작업을 건너뛰고 끝납니다.
 - 테스트: 연결·재연결·연결 확인(ping)·다중 연결·메시지 큐·웹훅·이벤트 전달 단위 테스트 추가 (`test/connection.test.ts`, `queue.test.ts`, `webhook.test.ts`, `bot.test.ts`, `events.test.ts`). 127.0.0.1 의 가짜 Iris 서버(`test/fake-iris.ts`, HTTP + WebSocket)를 쓰며 외부 네트워크에는 연결하지 않습니다.
+- 개발: 커버리지를 `src/`(소스 맵) 기준으로 재고 `lcov.info` 를 만들어 Codecov 에 올립니다(OIDC, 토큰 없음). 줄 커버리지 80% 미만이면 CI 가 실패합니다(`--test-coverage-lines=80`). 모든 모듈을 불러오는 테스트(`test/all-modules.test.ts`)로 테스트가 닿지 않은 파일도 계산에 넣습니다. 줄 커버리지 50.8% → 95% 대.
+- 문서: README 에 CodeQL·Codecov·Node 버전·TypeScript 타입·npm provenance 배지. `GOVERNANCE.md` 연속성 절에 두 번째 메인테이너 계정(@delivery-jr-automate) 권한을 적었습니다.
 - 문서: 운영 방식(`GOVERNANCE.md`), 로드맵(`ROADMAP.md`), 행동 강령(`CODE_OF_CONDUCT.md`, Contributor Covenant 2.1),
   구조(`docs/ARCHITECTURE.md`), 보안 요구 사항·보증(`docs/SECURITY-ASSURANCE.md`) 추가.
   `CONTRIBUTING.md` 에 DCO 서명·코드 리뷰 기준·코딩 스타일, `SECURITY.md` 에 배포본 검증 방법(서명·출처 증명·재현 빌드) 추가.
