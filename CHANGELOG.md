@@ -2,6 +2,10 @@
 
 이 프로젝트는 [유의적 버전](https://semver.org/lang/ko/)을 따릅니다.
 
+## 다음 버전 (미배포)
+
+- 의존성 보안 업데이트: `axios` ^1.22.0, `express` ^5.3.0, `ws` ^8.23.1 등 런타임 의존성 하한을 올려 알려진 취약점(npm audit) 0건. 기존 범위 안의 갱신이라 API 변화는 없습니다.
+
 ## 1.8.0 — `@delivery-junior/node-iris` 첫 공개 배포
 
 패키지 이름을 `@delivery-junior/node-iris` 로 정한 뒤 처음 npm 에 올리는 버전입니다.
