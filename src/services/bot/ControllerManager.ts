@@ -1,3 +1,7 @@
+/**
+ * 컨트롤러 등록: 일반·배치(@Schedule)·부트스트랩(@Bootstrap) 컨트롤러를 이벤트 관리자·스케줄러에 연결
+ */
+
 import { BaseController } from '@/controllers/BaseController';
 import {
   getBatchControllers,

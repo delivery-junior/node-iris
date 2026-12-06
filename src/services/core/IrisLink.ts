@@ -300,9 +300,8 @@ export class KakaoLink {
     const urlPath = finalUrl ? new URL(finalUrl).pathname : '';
 
     if (urlPath.startsWith('/login')) {
-      const continueUrl = finalUrl
-        ? new URL(finalUrl).searchParams.get('continue')
-        : null;
+      // urlPath 가 /login 으로 시작하면 finalUrl 은 비어 있지 않음
+      const continueUrl = new URL(finalUrl).searchParams.get('continue');
 
       await this._login(client);
 
