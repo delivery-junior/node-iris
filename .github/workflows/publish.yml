@@ -34,8 +34,12 @@ jobs:
           registry-url: https://registry.npmjs.org
 
       # Trusted Publishing 에는 npm 11.5.1 이상이 필요합니다
-      - name: Update npm
-        run: npm install -g npm@latest && npm --version
+      - name: Check npm version
+        run: |
+          # Node 24 최신판에 들어 있는 npm(11.x)을 그대로 씁니다. 전역 설치는 하지 않습니다 (Scorecard Pinned-Dependencies).
+          v="$(npm --version)"; echo "npm $v"
+          node -e "const [a,b,c]=process.argv[1].split('.').map(Number); process.exit(a>11||(a===11&&(b>5||(b===5&&c>=1)))?0:1)" "$v" \
+            || { echo "::error::npm $v < 11.5.1 (Trusted Publishing 불가)"; exit 1; }
 
       - run: pnpm install --frozen-lockfile
 
