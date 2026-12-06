@@ -60,7 +60,8 @@ export class EventEmitter {
    */
   emit(event: string, args: any[] = []): void {
     // Get all listeners for this event
-    const listeners = this.emitter.listeners(event);
+    // rawListeners: once() 로 등록한 핸들러는 감싼 함수가 실행되면서 스스로 빠짐
+    const listeners = this.emitter.rawListeners(event);
 
     if (listeners.length === 0) {
       return;
@@ -81,7 +82,8 @@ export class EventEmitter {
    * 이벤트 발생 및 완료 대기 (동기적 버전)
    */
   async emitAsync(event: string, args: any[] = []): Promise<void> {
-    const listeners = this.emitter.listeners(event);
+    // rawListeners: once() 로 등록한 핸들러는 감싼 함수가 실행되면서 스스로 빠짐
+    const listeners = this.emitter.rawListeners(event);
 
     if (listeners.length === 0) {
       return;
@@ -206,7 +208,12 @@ export class EventEmitter {
   }
 
   removeAllListeners(event?: string): void {
-    this.emitter.removeAllListeners(event);
+    // 인자로 undefined 를 넘기면 Node 는 'undefined' 이벤트만 지우므로 나눠 부름
+    if (event === undefined) {
+      this.emitter.removeAllListeners();
+    } else {
+      this.emitter.removeAllListeners(event);
+    }
   }
 
   listenerCount(event: string): number {
