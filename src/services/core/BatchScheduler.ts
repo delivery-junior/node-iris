@@ -5,13 +5,13 @@
 import { ChatContext } from '@/types/models';
 import { Logger } from '@/utils/logger';
 import { EventEmitter } from 'events';
-import * as cron from 'node-cron';
+import { createTask, type ScheduledTask } from 'node-cron';
 
 export interface ScheduleTask {
   id: string;
   interval?: number;
   cronExpression?: string;
-  cronJob?: cron.ScheduledTask;
+  cronJob?: ScheduledTask;
   handler: (contexts: ChatContext[]) => Promise<void>;
   lastRun: number;
   contexts: ChatContext[];
@@ -101,7 +101,7 @@ export class BatchScheduler {
 
     // cron 작업 생성 (바로 시작하지 않음 — start() 에서 시작)
     // 모은 메시지가 없어도 정해진 시각마다 실행합니다 (빈 배열 전달)
-    task.cronJob = cron.createTask(cronExpression, async () => {
+    task.cronJob = createTask(cronExpression, async () => {
       if (!task.isActive || task.isRunning) return;
       task.lastRun = Date.now();
       await this.runTask(task, 'Cron');

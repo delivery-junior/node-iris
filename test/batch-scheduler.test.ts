@@ -190,3 +190,47 @@ test('runBootstrap: 하나가 실패해도 나머지를 실행한다', async () 
   assert.deepEqual(order, ['a', 'b', 'c']);
   assert.match(String(logs.error[0][0]), /Bootstrap handler error/);
 });
+
+test('cron 작업: 비활성이거나 이전 실행이 아직 돌고 있으면 이번 시각은 건너뛴다', async () => {
+  let runs = 0;
+  scheduler.registerCronTask('cron-guard', '0 0 1 1 *', async () => {
+    runs++;
+  });
+  const task = scheduler.getScheduleTaskStatus('cron-guard')!;
+
+  task.isRunning = true;
+  await task.cronJob!.execute();
+  assert.equal(runs, 0, '실행 중이면 겹쳐 실행하지 않음');
+
+  task.isRunning = false;
+  task.isActive = false;
+  await task.cronJob!.execute();
+  assert.equal(runs, 0, '비활성이면 실행하지 않음');
+
+  task.isActive = true;
+  await task.cronJob!.execute();
+  assert.equal(runs, 1);
+});
+
+test('start(): 주기 처리(tick)가 예외를 던져도 로그만 남긴다', (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  s.tick = async () => {
+    throw new Error('tick 실패');
+  };
+  try {
+    scheduler.start();
+    t.mock.timers.tick(s.tickInterval);
+  } finally {
+    delete s.tick;
+    scheduler.stop();
+  }
+  return new Promise<void>((resolve) =>
+    setImmediate(() => {
+      assert.ok(
+        logs.error.some((e) => e[0] === 'Schedule tick failed:'),
+        JSON.stringify(logs.error)
+      );
+      resolve();
+    })
+  );
+});

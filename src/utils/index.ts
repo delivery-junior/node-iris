@@ -20,24 +20,21 @@ export async function retry<T>(
   maxAttempts: number = 3,
   baseDelay: number = 1000
 ): Promise<T> {
-  let lastError: Error;
+  // 최소 한 번은 실행 (0·음수·NaN 이면 한 번, 소수는 내림)
+  const attempts = Math.max(1, Math.floor(maxAttempts) || 1);
 
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+  for (let attempt = 1; ; attempt++) {
     try {
       return await fn();
     } catch (error) {
-      lastError = error as Error;
-
-      if (attempt === maxAttempts) {
-        throw lastError;
+      if (attempt >= attempts) {
+        throw error;
       }
 
       const delay = baseDelay * Math.pow(2, attempt - 1);
       await sleep(delay);
     }
   }
-
-  throw lastError!;
 }
 
 /**
