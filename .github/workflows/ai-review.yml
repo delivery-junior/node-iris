@@ -34,7 +34,7 @@ jobs:
 
       # PR 이 판정 파일을 미리 넣어 두는 것을 막는다 (.gitignore 는 git add -f 로 우회 가능)
       - name: Remove any pre-existing verdict
-        run: rm -rf .ai-review
+        run: rm -rf .ai-review && mkdir .ai-review
 
       - name: AI review (read-only)
         id: ai
@@ -44,7 +44,7 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           allowed_bots: "dependabot[bot]"
           claude_args: >-
-            --allowedTools "Read,Grep,Glob,Write(.ai-review/**),Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
+            --allowedTools "Read,Grep,Glob,Edit(./.ai-review/**),Write(./.ai-review/**),Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
             --max-turns 40
           prompt: |
             You are the automated code reviewer for ${{ github.repository }} (a public npm package).
