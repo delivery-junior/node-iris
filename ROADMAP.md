@@ -5,8 +5,9 @@
 ## 할 것
 
 1. **1.x 유지보수** — Iris·카카오톡 변경에 맞춘 버그 수정, 보안 수정([SECURITY.md](./SECURITY.md) 기한), Dependabot 의존성 업데이트.
-2. **테스트 범위 넓히기** — 지금 줄 기준 약 50% 인 커버리지(CI 에서 측정)를 올립니다. 우선 `IrisAPI`·`ConnectionManager`·
-   `WebhookManager` 를 로컬 가짜 서버로 테스트하고, 목표는 문장(statement) 커버리지 80% 입니다.
+2. **테스트 범위 유지** — 줄(문장) 커버리지 80% 기준은 이미 넘었고 CI 가 강제합니다(80% 미만이면 실패, Codecov 에 기록).
+   이 기준을 계속 지키면서 커버리지를 100% 가까이 유지하는 것이 목표입니다. 새 코드와 버그 수정에는 테스트를 함께 넣고
+   ([CONTRIBUTING.md](./CONTRIBUTING.md#테스트-정책)), 분기·함수 커버리지에서 빠진 곳을 채웁니다.
 3. **입력 검증 강화** — 웹훅 본문과 Iris 응답의 형태 검사를 늘리고, 잘못된 값은 거절·로그합니다.
 4. **문서** — 한국어 문서를 최신으로 유지하고, 핵심 문서(시작하기·API 레퍼런스)의 영어 요약을 늘립니다.
 5. **Node.js 지원 범위** — Node.js 릴리스 일정에 맞춰 지원 종료된 버전을 `engines`·CI 에서 뺍니다(메이저 버전에서만).
@@ -20,7 +21,7 @@
 
 ---
 
-**English summary** (through 2027-12, no fixed dates): maintain 1.x (bug/security fixes, dependency updates); raise
-test coverage from ~50% lines toward 80% statement coverage; strengthen validation of webhook bodies and Iris
+**English summary** (through 2027-12, no fixed dates): maintain 1.x (bug/security fixes, dependency updates); keep
+the CI-enforced minimum of 80% line/statement coverage (already exceeded) and aim to keep coverage near 100%; strengthen validation of webhook bodies and Iris
 responses; keep docs current and add English summaries. **Not planned**: developing Iris itself, features that
 bypass Kakao's terms (spam, mass automation), breaking the public API outside a major release, official non-Node runtimes.
