@@ -74,13 +74,22 @@ class KakaoLinkCookieStorage {
 
 // Python's KakaoLinkAuthorizationProvider equivalent
 class KakaoLinkAuthorizationProvider {
-  private endpoint: IrisEndpoint;
+  private endpoint?: IrisEndpoint;
+  /** 주소·옵션이 틀렸을 때의 오류. 생성자가 아니라 첫 `/aot` 요청에서 던짐 */
+  private endpointError?: unknown;
 
   constructor(irisUrl: string, options: IrisEndpointOptions = {}) {
-    this.endpoint = resolveIrisEndpoint(irisUrl, options);
+    // 1.8 이하와 같이 생성자에서는 던지지 않음: 주소 없이 KakaoLink 를 만들어 두는 코드
+    // (예: 컨트롤러 생성자에서 환경 변수가 비어 있어도 만들기)가 계속 동작하게 함
+    try {
+      this.endpoint = resolveIrisEndpoint(irisUrl, options);
+    } catch (error) {
+      this.endpointError = error;
+    }
   }
 
   async getAuthorization(): Promise<string> {
+    if (!this.endpoint) throw this.endpointError;
     const { httpBase, headers, hasToken, tls } = this.endpoint;
     const requestOptions = {
       // Iris-EX: 토큰 헤더, 지문을 고정했으면 지문을 확인한 연결만 씀
