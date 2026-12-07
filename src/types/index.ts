@@ -115,6 +115,114 @@ export interface IrisServerInfo {
     [key: string]: any;
   };
   query_write_enabled?: boolean;
+  /** 보내는 길(텍스트·미디어)의 상태. 보낸 결과 확인을 지원하는 Iris-EX 에만 있음 */
+  send?: IrisSendInfo;
+  [key: string]: any;
+}
+
+/** `/ex/info` 의 `send.text` / `send.media` (Iris-EX) */
+export interface IrisSendPathInfo {
+  /** `ok` | `degraded` (확인된 전송 없이 timeout·failed 가 `degraded_after` 번 이어짐) */
+  status: 'ok' | 'degraded' | (string & {});
+  /** 결과를 기다리는 요청 수 */
+  pending?: number;
+  last_delivered_at_ms?: number;
+  consecutive_timeouts?: number;
+  consecutive_failures?: number;
+  delivered?: number;
+  timeouts?: number;
+  failures?: number;
+  last_error?: string;
+  last_error_at_ms?: number;
+  [key: string]: any;
+}
+
+/** `/ex/info` 의 `send` (Iris-EX) */
+export interface IrisSendInfo {
+  confirm_timeout_ms?: number;
+  queue_timeout_ms?: number;
+  degraded_after?: number;
+  /** 보내기 큐에 남은 요청 (텍스트·미디어 공용) */
+  queue_length?: number;
+  text?: IrisSendPathInfo;
+  media?: IrisSendPathInfo;
+  unattributed_failures?: number;
+  [key: string]: any;
+}
+
+/** `getSendHealth()` 결과 */
+export interface IrisSendHealth {
+  /** 서버가 보내는 길의 상태를 알려 주는지 (upstream Iris·구버전 Iris-EX 면 false) */
+  supported: boolean;
+  /**
+   * 텍스트·미디어 중 하나라도 `degraded` 면 `degraded`, 아니면 `ok`.
+   * 알 수 없으면(`supported: false`) `unknown`
+   */
+  status: 'ok' | 'degraded' | 'unknown';
+  text: IrisSendPathInfo | null;
+  media: IrisSendPathInfo | null;
+  /** `/ex/info` 의 `send` 그대로. 없으면 null */
+  send: IrisSendInfo | null;
+}
+
+/** `GET /ex/reply/{id}` 의 `state` */
+export type IrisReplyState = 'pending' | 'delivered' | 'timeout' | 'failed';
+
+/** `GET /ex/reply/{id}` 응답 (Iris-EX). 값이 없는 필드는 빠짐 */
+export interface IrisReplyStatus {
+  id: string;
+  /** `/reply` 의 type (`text`, `image`, …) */
+  type?: string;
+  room?: string;
+  state: IrisReplyState | (string & {});
+  requested_at_ms?: number;
+  /** 큐에서 꺼내 보내기 시작한 시각 */
+  attempted_at_ms?: number;
+  resolved_at_ms?: number;
+  /** delivered: 확인된 봇 메시지의 ID */
+  log_id?: string;
+  /** timeout 뒤에 도착해 delivered 가 됨 */
+  late?: boolean;
+  /** timeout·failed 의 이유 */
+  error?: string;
+  [key: string]: any;
+}
+
+/**
+ * 답장 메서드의 마지막 인자. 주지 않거나 `confirm: false` 면 이전과 같이 `/reply` 응답을 그대로 돌려줍니다.
+ */
+export interface IrisReplyOptions {
+  /** true 면 Iris-EX 의 `GET /ex/reply/{id}` 로 실제로 방에 나갔는지 확인한 뒤 돌려줌. 기본 false */
+  confirm?: boolean;
+  /** 확인을 기다리는 최대 시간 (ms). 기본 15000 */
+  timeoutMs?: number;
+  /** 결과 조회 간격 (ms). 기본 500, 최소 100 */
+  pollIntervalMs?: number;
+  /** false 면 시간 안에 확인되지 않아도 던지지 않고 `confirmed: 'timeout'` 으로 돌려줌. 기본 true */
+  throwOnTimeout?: boolean;
+}
+
+/**
+ * `confirm: true` 일 때 결과의 `confirmed`.
+ * - `delivered`: 방에 나간 것을 확인함
+ * - `timeout`: 시간 안에 확인하지 못함 (`throwOnTimeout: false` 일 때만 돌려줌). 나중에 나갈 수도 있음
+ * - `unsupported`: 서버가 결과 확인을 지원하지 않음 (upstream Iris, 구버전 Iris-EX)
+ * - `unknown`: 서버가 그 요청을 모름 (404: 데몬이 다시 떴거나 기록이 지워짐)
+ */
+export type IrisReplyConfirmation =
+  'delivered' | 'timeout' | 'unsupported' | 'unknown';
+
+/** `/reply` 응답 (`confirm: true` 면 확인 결과가 더해짐) */
+export interface IrisReplyResult {
+  success?: boolean;
+  message?: string;
+  /** Iris-EX 가 더하는 요청 ID */
+  ex_request_id?: string;
+  confirmed?: IrisReplyConfirmation;
+  /** delivered: 확인된 봇 메시지의 ID (`getChat()` 에 쓰는 값) */
+  logId?: string | null;
+  /** 마지막으로 받은 `GET /ex/reply/{id}` 응답 */
+  replyStatus?: IrisReplyStatus;
   [key: string]: any;
 }
 
@@ -277,30 +385,35 @@ export interface IIrisAPI {
   reply(
     roomId: IrisId,
     message: string,
-    threadId?: IrisId | null
+    threadId?: IrisId | null,
+    options?: IrisReplyOptions
   ): Promise<any>;
   replyMedia(
     roomId: IrisId,
     files: IrisMediaInput | IrisMediaInput[],
-    threadId?: IrisId | null
+    threadId?: IrisId | null,
+    options?: IrisReplyOptions
   ): Promise<any>;
 
   // Enhanced image URL methods
   replyImageUrls(
     roomId: IrisId,
     imageUrls: string[],
-    threadId?: IrisId | null
+    threadId?: IrisId | null,
+    options?: IrisReplyOptions
   ): Promise<any>;
   replyImageUrl(
     roomId: IrisId,
     imageUrl: string,
-    threadId?: IrisId | null
+    threadId?: IrisId | null,
+    options?: IrisReplyOptions
   ): Promise<any>;
   replyFile(
     roomId: IrisId,
     file: IrisFileInput,
     kind?: IrisFileKind,
-    threadId?: IrisId | null
+    threadId?: IrisId | null,
+    options?: IrisReplyOptions
   ): Promise<any>;
 
   decrypt(

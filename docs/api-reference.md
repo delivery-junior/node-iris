@@ -11,7 +11,7 @@ ID 를 받는 인자는 대부분 `string | number | bigint` 를 받습니다(`I
 
 - [Bot](#bot)
 - [ChatContext · Room · User · Avatar · Message · ChatImage · ErrorContext](#chatcontext)
-- [IrisAPI · IrisApiError](#irisapi)
+- [IrisAPI · IrisApiError · IrisReplyError](#irisapi)
 - [KakaoLink (IrisLink)](#kakaolink)
 - [데코레이터](#데코레이터)
 - [BatchScheduler](#batchscheduler)
@@ -71,6 +71,7 @@ new Bot(name: string, irisUrl: string, options?: BotOptions)
 | `addConnection(config)` | 다중 연결 모드에서 연결 추가 |
 | `getBotId(connectionId?)` | 봇 계정 ID. 연결 전이면 `undefined` |
 | `getServerInfo(): Promise<IrisServerInfo \| null>` | Iris-EX 의 `GET /ex/info` (버전, 인증·TLS 상태, 감지 방식). upstream Iris 면 `null`. 자동으로 부르지 않음 |
+| `getSendHealth(): Promise<IrisSendHealth>` | 보내는 길 상태 (`/ex/info` 의 `send`). `{ supported, status: 'ok' \| 'degraded' \| 'unknown', text, media, send }`. upstream Iris 면 `supported: false`, `status: 'unknown'` |
 | `getConnectionStats()` | 다중 연결 통계 또는 `null` |
 | `getQueueStats()` | 메시지 큐 통계 또는 `null` |
 | `static getInstance(): Bot \| null` | 마지막으로 만든 Bot |
@@ -92,10 +93,12 @@ new Bot(name: string, irisUrl: string, options?: BotOptions)
 | `api: IIrisAPI` | 이 이벤트가 온 연결의 API |
 | `connectionId?: string` | 다중 연결에서 연결 ID (`default`, `webhook`, …) |
 | `extension?: IrisExtension` | Iris extension 을 켰을 때의 확장 정보 |
-| `reply(message, roomId?, threadId?)` | 텍스트 답장 |
-| `replyMedia(files, roomId?, threadId?)` | 이미지 답장 (`IrisMediaInput \| IrisMediaInput[]`) |
-| `replyImageUrl(url, roomId?, threadId?)` / `replyImageUrls(urls, …)` | 주소의 이미지를 받아 보냄 |
-| `replyFile(file, kind = 'media', roomId?, threadId?)` | 동영상·음성·파일 |
+| `reply(message, roomId?, threadId?, options?)` | 텍스트 답장 |
+| `replyMedia(files, roomId?, threadId?, options?)` | 이미지 답장 (`IrisMediaInput \| IrisMediaInput[]`) |
+| `replyImageUrl(url, roomId?, threadId?, options?)` / `replyImageUrls(urls, …)` | 주소의 이미지를 받아 보냄 |
+| `replyFile(file, kind = 'media', roomId?, threadId?, options?)` | 동영상·음성·파일 |
+
+답장 메서드는 `IrisAPI` 의 결과를 그대로 돌려줍니다(1.9 까지는 `void`). `options` 는 아래 [보낸 결과 확인](#보낸-결과-확인-iris-ex).
 | `getSource(): Promise<ChatContext \| null>` | 답장의 원문 |
 | `getPreviousChat(n = 1)` / `getNextChat(n = 1)` | 같은 방 앞뒤 메시지 |
 | `getThreadId(): string \| null` | 스레드 ID |
@@ -169,10 +172,34 @@ new IrisAPI(endpoint: string, options?: IrisAPIOptions) // endpoint 예: 'http:/
 
 | 메서드 | 설명 |
 | --- | --- |
-| `reply(roomId, message, threadId?)` | 텍스트 |
-| `replyMedia(roomId, files, threadId?)` | 이미지 (실패한 항목은 건너뜀) |
-| `replyImageUrl(roomId, url, threadId?)` / `replyImageUrls(roomId, urls, threadId?)` | 주소의 이미지 (하나라도 실패하면 예외) |
-| `replyFile(roomId, file, kind = 'media', threadId?)` | 동영상·음성·파일 |
+| `reply(roomId, message, threadId?, options?)` | 텍스트 |
+| `replyMedia(roomId, files, threadId?, options?)` | 이미지 (실패한 항목은 건너뜀) |
+| `replyImageUrl(roomId, url, threadId?, options?)` / `replyImageUrls(roomId, urls, threadId?, options?)` | 주소의 이미지 (하나라도 실패하면 예외) |
+| `replyFile(roomId, file, kind = 'media', threadId?, options?)` | 동영상·음성·파일 |
+
+#### 보낸 결과 확인 (Iris-EX)
+
+`/reply` 응답("Enqueued")은 큐에 넣었다는 뜻일 뿐입니다. `options`(`IrisReplyOptions`)로 실제로 방에 나갔는지 기다릴 수 있습니다.
+
+| 옵션 | 기본값 | 설명 |
+| --- | --- | --- |
+| `confirm` | `false` | `true` 면 `/reply` 응답의 `ex_request_id` 로 `GET /ex/reply/{id}` 를 조회. `false` 면 이전과 같이 `/reply` 응답을 그대로 돌려줌 |
+| `timeoutMs` | `15000` | 확인을 기다리는 최대 시간 (ms) |
+| `pollIntervalMs` | `500` | 조회 간격 (ms, 최소 100) |
+| `throwOnTimeout` | `true` | `false` 면 시간 초과를 던지지 않고 `confirmed: 'timeout'` 으로 돌려줌 |
+
+결과(`IrisReplyResult`)는 `/reply` 응답에 `confirmed` 를 더한 객체입니다.
+
+| 상황 | 결과 |
+| --- | --- |
+| `delivered` | `{ ...res, confirmed: 'delivered', logId, replyStatus }` (`logId` 는 보낸 메시지 ID, 없으면 `null`) |
+| `failed` | `IrisReplyError`(`state: 'failed'`, `reason`) 를 던짐 |
+| 서버가 `timeout` 이라 하거나 `timeoutMs` 안에 `pending` 이 끝나지 않음 | `IrisReplyError`(`state: 'timeout'`) 를 던짐. `throwOnTimeout: false` 면 `{ ...res, confirmed: 'timeout', replyStatus }`. **나중에 `delivered`(`late: true`)가 될 수 있음** |
+| `ex_request_id` 가 없음 (upstream Iris, 구버전 Iris-EX) | `{ ...res, confirmed: 'unsupported' }` (조회하지 않음) |
+| `GET /ex/reply/{id}` 가 404 (데몬이 다시 뜸, 기록이 지워짐) | `{ ...res, confirmed: 'unknown' }` |
+| `GET /ex/reply/{id}` 의 401·그 밖의 오류 | `IrisApiError` 를 그대로 던짐 |
+
+`replyMedia` 가 보낼 항목이 하나도 없어 보내지 않으면 이전과 같이 `undefined` 입니다.
 
 ### 조회
 
@@ -201,6 +228,8 @@ new IrisAPI(endpoint: string, options?: IrisAPIOptions) // endpoint 예: 'http:/
 | `getAot()` | 봇 계정 토큰 정보 |
 | `getProcessStatus()` | Iris 데몬 상태 |
 | `getServerInfo()` | `IrisServerInfo \| null` Iris-EX 의 `/ex/info`. 없는 서버(404, 토큰 없이 받은 401, 2xx 인데 다른 모양의 응답)면 `null`, 그 밖의 오류(보낸 토큰이 거절된 401 포함)는 예외 |
+| `getSendHealth()` | `IrisSendHealth` 보내는 길(텍스트·미디어) 상태. 하나라도 `degraded` 면 `status: 'degraded'`. `/ex/info` 나 그 안의 `send` 가 없으면 `{ supported: false, status: 'unknown', text: null, media: null, send: null }`. 오류는 `getServerInfo()` 와 같음 |
+| `getReplyStatus(id)` | `IrisReplyStatus \| null` Iris-EX 의 `GET /ex/reply/{id}` (`id` 는 `ex_request_id`). 모르는 ID(404)면 `null` |
 
 ### 관리 (주의)
 
@@ -218,6 +247,12 @@ Iris 가 2xx 가 아닌 응답이나 `{ success: false }` 를 돌려주면 던�
 Iris-EX 가 토큰을 받지 못했거나 거절하면 `status` 가 401 이고 메시지는 `Iris token missing …` / `Iris token rejected …` 입니다.
 WebSocket 연결이 401 로 거절되면 같은 메시지의 `IrisAuthError`(`status: 401`)가 로그에 남고,
 `connectionOptions.maxReconnectAttempts` 를 넘기면 `bot.run()` 이 이 오류로 끝납니다.
+
+### IrisReplyError
+
+`{ confirm: true }` 로 보낸 답장이 나가지 않았을 때 던집니다. `state: 'failed' | 'timeout'`, `reason: string | null`(Iris-EX 의 `error`),
+`requestId: string`(`ex_request_id`), `replyStatus: IrisReplyStatus | null`(마지막으로 받은 `GET /ex/reply/{id}` 응답).
+`timeout` 은 나중에 나갈 수도 있으므로, 다시 보내기 전에 `getReplyStatus(requestId)` 로 확인하는 것이 안전합니다.
 
 ---
 
@@ -386,5 +421,6 @@ function onFeed(context: ChatContext) {
 | 모델 | `IrisRawData`, `IrisRequest`, `IrisExtension`, `VField`, `ChatFrameLike`, `ChatContextFrameOptions` |
 | 피드 | `FeedUser`, `FeedType`, `InviteUserFeedType`, `LeaveUserFeedType`, `OpenChatJoinUserFeedType`, `OpenChatKickedUserType`, `OpenChatPromoteManagerType`, `OpenChatDemoteManagerType`, `DeleteMessageType`, `OpenChatHandOverHostType`, `OpenChatAdminDeleteMessageType`, `OpenChatHideMessageType`, `TalkBoardFeedType`, `GenericFeedType`, `ParsedMessageType` |
 | Iris API | `IIrisAPI`, `IrisAPIOptions`, `IrisEndpointOptions`, `IrisServerInfo`, `IrisServerConfig`, `IrisConfigName`, `IrisConfigRequest`, `IrisQueryRequest`, `IrisRoomSummary`, `IrisRoomInfo`, `IrisRoomLink`, `IrisMember`, `IrisUserProfile`, `IrisChatFrame`, `IrisChatMessagesOptions`, `IrisChatMessagesPage`, `IrisDeletedChat`, `IrisReaction`, `IrisSearchOptions`, `IrisSearchHit`, `ResolveUserNameOptions` |
+| 보낸 결과 확인 | `IrisReplyOptions`, `IrisReplyResult`, `IrisReplyConfirmation`, `IrisReplyStatus`, `IrisReplyState`, `IrisSendHealth`, `IrisSendInfo`, `IrisSendPathInfo` |
 | 미디어 | `IrisMediaData`, `IrisMediaInput`, `IrisNamedImage`, `IrisFileInput`, `IrisFileKind` |
 | 기타 | `EventEmitterOptions`, `LogLevel` |

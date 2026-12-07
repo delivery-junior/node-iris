@@ -285,6 +285,51 @@ async function examples(context: ChatContext) {
 }
 ```
 
+### 실제로 나갔는지 확인하기 (Iris-EX)
+
+Iris 의 `/reply` 응답("Enqueued")은 큐에 넣었다는 뜻일 뿐, 방에 나갔다는 뜻이 아닙니다. 보내는 길이 막혀도
+Iris 는 계속 "Enqueued" 로 답합니다. 보내기 확인을 지원하는 Iris-EX 라면 `{ confirm: true }` 로 실제로 나갔는지 기다릴 수 있습니다.
+
+```ts
+import { ChatContext, IrisReplyError } from '@delivery-junior/node-iris';
+
+async function confirmed(context: ChatContext) {
+  try {
+    const res = await context.reply('확인할 답장', undefined, null, { confirm: true });
+    if (res.confirmed === 'delivered') console.log('보낸 메시지 ID', res.logId);
+  } catch (error) {
+    if (error instanceof IrisReplyError) {
+      // failed: 보내지 못함. timeout: 시간 안에 확인 못 함 (나중에 나갈 수도 있음)
+      console.error(error.state, error.reason, error.requestId);
+    }
+  }
+}
+```
+
+- 옵션: `confirm`(기본 `false` — 주지 않으면 이전과 똑같이 동작), `timeoutMs`(기본 15000), `pollIntervalMs`(기본 500, 최소 100),
+  `throwOnTimeout`(기본 `true`). 이미지·파일 답장(`replyMedia`·`replyImageUrl(s)`·`replyFile`)도 마지막 인자로 같은 옵션을 받습니다.
+- 결과의 `confirmed`: `delivered`(확인됨, `logId` 는 보낸 메시지 ID) · `timeout`(`throwOnTimeout: false` 일 때만) ·
+  `unsupported`(upstream Iris·구버전 Iris-EX 라 확인할 수 없음, 던지지 않음) · `unknown`(서버가 그 요청을 모름: 데몬이 다시 떴거나 기록이 지워짐, 던지지 않음).
+- Iris-EX 가 `failed` 를 알리면 `IrisReplyError`(`state: 'failed'`)를 던집니다. 시간 안에 확인되지 않으면 기본으로 `state: 'timeout'` 을 던지는데,
+  **timeout 은 최종 결과가 아닙니다** — 큐가 밀렸다가 나중에 나가면 Iris-EX 가 `delivered`(`late: true`)로 바꿉니다.
+  그대로 다시 보내면 두 번 갈 수 있으니, 필요하면 `api.getReplyStatus(error.requestId)` 로 다시 확인하세요.
+- 확인하는 동안 0.5초 간격으로 `GET /ex/reply/{id}` 를 부르므로 답장 하나에 수 초가 걸릴 수 있습니다. 꼭 확인이 필요한 답장에만 쓰세요.
+- 보내는 길 전체의 상태는 `bot.getSendHealth()` 로 봅니다(`/ex/info` 의 `send`). 확인된 전송 없이 실패·시간 초과가 이어지면 `status: 'degraded'`,
+  upstream Iris 면 `{ supported: false, status: 'unknown' }` 입니다.
+
+```ts
+import { Bot } from '@delivery-junior/node-iris';
+
+const bot = new Bot('MyBot', '127.0.0.1:3000');
+
+setInterval(async () => {
+  const health = await bot.getSendHealth();
+  if (health.status === 'degraded') {
+    console.error('메시지가 나가지 않고 있음', health.text?.last_error);
+  }
+}, 60_000);
+```
+
 ## 이미지·파일
 
 ```ts
@@ -348,6 +393,7 @@ scheduleMessage('reminder-1', '<room-id>', '회의 10분 전입니다', Date.now
   (`bot.on('error')`, `@ErrorController`)로 `ErrorContext` 가 전달됩니다. 다른 핸들러는 계속 실행됩니다.
 - `error` 처리기 안에서 다시 난 예외는 로그로만 남기고 `error` 로 다시 보내지 않습니다(무한 반복 없음).
 - Iris 가 오류를 돌려주면 `IrisApiError`(`status`, `endpoint`, `body`)를 던집니다. Iris-EX 의 토큰 오류는 `status` 가 401 입니다.
+- `{ confirm: true }` 로 보낸 답장이 나가지 않았으면 `IrisReplyError`(`state`, `reason`, `requestId`)를 던집니다([실제로 나갔는지 확인하기](#실제로-나갔는지-확인하기-iris-ex)).
 
 ```ts
 import { Bot, ErrorContext, IrisApiError } from '@delivery-junior/node-iris';

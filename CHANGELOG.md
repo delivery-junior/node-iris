@@ -2,6 +2,21 @@
 
 이 프로젝트는 [유의적 버전](https://semver.org/lang/ko/)을 따릅니다.
 
+## 다음 버전 (미배포)
+
+- 추가: **답장이 실제로 나갔는지 확인** (Iris-EX, 선택). Iris 의 `/reply` 응답("Enqueued")은 큐에 넣었다는 뜻일 뿐이라, 보내는 길이 막혀도 봇은 알 수 없었습니다.
+  답장 메서드(`reply`·`replyMedia`·`replyImageUrl(s)`·`replyFile`, `IrisAPI` 와 `ChatContext` 모두)의 마지막 인자로 `{ confirm: true, timeoutMs = 15000, pollIntervalMs = 500, throwOnTimeout = true }` 를 받습니다.
+  기본은 `confirm: false` 이고, 주지 않으면 요청·응답이 이전과 같습니다.
+  - `/reply` 응답의 `ex_request_id` 로 `GET /ex/reply/{id}` 를 조회합니다(토큰은 다른 요청과 같은 `Authorization: Bearer`).
+    `delivered` → `{ ...응답, confirmed: 'delivered', logId, replyStatus }`, `failed` → 새로 내보내는 `IrisReplyError`(`state: 'failed'`, `reason`, `requestId`) 를 던짐,
+    서버가 `timeout` 이라 하거나 `timeoutMs` 안에 `pending` 이 끝나지 않으면 `IrisReplyError`(`state: 'timeout'`) — `throwOnTimeout: false` 면 `confirmed: 'timeout'` 으로 돌려줌. timeout 은 나중에 `delivered` 가 될 수 있습니다.
+  - `ex_request_id` 가 없는 서버(upstream Iris, 구버전 Iris-EX)는 `confirmed: 'unsupported'`, 서버가 그 요청을 모르면(404) `confirmed: 'unknown'` 으로 돌려주고 던지지 않습니다. 401 등 그 밖의 오류는 `IrisApiError` 그대로.
+  - `IrisAPI.getReplyStatus(id)`: `GET /ex/reply/{id}`, 모르는 ID 면 `null`.
+  - `bot.getSendHealth()` / `IrisAPI.getSendHealth()`: `/ex/info` 의 `send` 로 보내는 길(텍스트·미디어) 상태 `ok`/`degraded` 를 알려 줌. upstream Iris 면 `{ supported: false, status: 'unknown' }`.
+  - 타입: `IrisReplyOptions`, `IrisReplyResult`, `IrisReplyConfirmation`, `IrisReplyStatus`, `IrisReplyState`, `IrisSendHealth`, `IrisSendInfo`, `IrisSendPathInfo`. `IrisServerInfo` 에 `send` 추가. `IIrisAPI` 의 답장 메서드에 선택 인자 `options` 추가.
+- 바뀜: `ChatContext` 의 답장 메서드가 `void` 대신 `IrisAPI` 의 결과(`/reply` 응답)를 돌려줍니다. 결과를 쓰지 않던 코드는 그대로 동작합니다.
+- 테스트: 127.0.0.1 의 가짜 Iris 로 확인 흐름 전부(delivered·failed·timeout·대기 시간 초과·unsupported·404·401·미디어)를 확인합니다 (`test/reply-confirm.test.ts`). 실제 Iris 에는 보내지 않습니다. 커버리지 100% 유지.
+
 ## 1.9.0 — Iris-EX 지원 (접속 토큰, HTTPS/WSS, 인증서 지문 고정)
 
 새 옵션(`token`·`tlsFingerprint`)과 `getServerInfo()`·`IrisAuthError` 를 더한 마이너 버전입니다. 새 옵션을 주지 않고 `IP:PORT`·`http://IP:PORT` 주소를 쓰던 봇은 그대로 동작합니다.

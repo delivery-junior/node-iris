@@ -67,6 +67,22 @@ setInterval(() => {
 
 메시지 전송 속도는 Iris 쪽 설정(`sendrate`)이 정합니다. 너무 많이 보내면 카카오톡이 제한할 수 있습니다.
 
+Iris 의 응답("Enqueued")은 큐에 넣었다는 뜻일 뿐입니다. Iris-EX 에서 방에 실제로 나갔는지 확인하려면 마지막 인자로
+`{ confirm: true }` 를 줍니다 — 결과·예외·`getSendHealth()` 는 [README 의 실제로 나갔는지 확인하기](../README.md#실제로-나갔는지-확인하기-iris-ex) 를 보세요.
+
+```ts
+import { ChatContext } from '@delivery-junior/node-iris';
+
+async function important(context: ChatContext) {
+  const res = await context.reply('중요한 알림', undefined, null, {
+    confirm: true,
+    timeoutMs: 20_000,
+    throwOnTimeout: false,
+  });
+  console.log(res.confirmed); // 'delivered' | 'timeout' | 'unsupported' | 'unknown'
+}
+```
+
 ## 이미지
 
 `replyMedia(files, roomId?, threadId?)` — `files` 는 하나 또는 배열이고 각 항목은 다음 중 하나입니다.
