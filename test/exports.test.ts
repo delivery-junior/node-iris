@@ -457,3 +457,7 @@ test('dist/types 와 dist/types/models 가 내보내는 값 이름이 그대로�
 test('dist/decorators 가 내보내는 값 이름이 그대로다', () => {
   assert.deepEqual(names(require('../dist/decorators')), DECORATORS);
 });
+
+test('패키지 루트의 version 이 package.json 버전과 같다', () => {
+  assert.equal(require('../dist').version, require('../package.json').version);
+});
