@@ -2,8 +2,13 @@
 
 이 프로젝트는 [유의적 버전](https://semver.org/lang/ko/)을 따릅니다.
 
-## 다음 버전 (미배포)
+## 1.9.0 — Iris-EX 지원 (접속 토큰, HTTPS/WSS, 인증서 지문 고정)
 
+새 옵션(`token`·`tlsFingerprint`)과 `getServerInfo()`·`IrisAuthError` 를 더한 마이너 버전입니다. 새 옵션을 주지 않고 `IP:PORT`·`http://IP:PORT` 주소를 쓰던 봇은 그대로 동작합니다.
+
+**확인할 점**: 주소에 `https://`(또는 `wss://`)를 붙여 upstream Iris(평문 HTTP)에 접속하던 경우, 이전에는 스킴을 떼고 평문으로 접속했지만 이제는 실제 TLS 로 접속하므로 연결에 실패합니다. upstream Iris 에는 `http://` 나 `IP:PORT` 를 쓰세요. 스킴을 조용히 떼던 것은 사용자가 요청한 암호화를 낮추는 동작이라 고친 것으로 보고 마이너 버전으로 냅니다.
+
+- 고침: 패키지 루트에서 내보내는 `version` 상수가 `'1.8.1'` 에 머물러 있던 문제. 이제 `package.json` 의 버전과 같고, 테스트(`test/exports.test.ts`)가 둘이 같은지 확인합니다.
 - 추가: **[Iris-EX](https://github.com/delivery-junior/iris-ex) 지원** — 접속 토큰, HTTPS/WSS, 인증서 지문 고정. 새 옵션을 주지 않으면 upstream Iris 에 대한 동작은 그대로입니다.
   - `BotOptions.token` / `tlsFingerprint` (다중 연결은 `ConnectionConfig` 에 연결별로, 직접 만들 때는 `IrisAPIOptions` 와 `new KakaoLink(irisUrl, appKey, origin, { token, tlsFingerprint })`). `Config` 는 `IRIS_TOKEN`·`IRIS_TLS_FINGERPRINT` 를 `irisToken`·`irisTlsFingerprint` 로 읽습니다.
   - 토큰은 모든 HTTP 요청(axios, `/aot` 의 got)과 WebSocket 핸드셰이크에 `Authorization: Bearer` 헤더로만 보냅니다. 주소에 넣지 않고 로그에 남기지 않으며, 토큰을 쓸 때는 연결 실패 오류 객체(AxiosError)에서 요청 설정을 떼어 냅니다. `/aot` 요청과, 토큰을 쓰는 `IrisAPI` 요청은 리디렉션을 따르지 않습니다.
