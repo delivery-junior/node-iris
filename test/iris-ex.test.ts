@@ -675,7 +675,21 @@ test('KakaoLink: /aot 요청에 토큰 헤더를 보내고(https + 지문 포함
   );
   assert.ok(!plain.requests.some((r) => r.path === '/elsewhere'));
 
-  assert.throws(() => new KakaoLink('127.0.0.1'), /IP:PORT/);
+  // 주소·옵션 오류는 생성자가 아니라 첫 /aot 요청에서 (1.8 이하와 같이 주소 없이 만들어 둘 수 있음)
+  for (const bad of [
+    new KakaoLink('127.0.0.1'),
+    new KakaoLink(''),
+    new KakaoLink(plain.address, 'KEY', 'o', {
+      tlsFingerprint: 'AA'.repeat(32),
+    }),
+  ]) {
+    await assert.rejects(
+      (bad as any)._authorizationProvider.getAuthorization(),
+      /IP:PORT|https:\/\//
+    );
+  }
+  // init() 은 /aot 부터 부르므로 다른 곳에 요청하기 전에 실패
+  await assert.rejects(new KakaoLink('').init(), /IP:PORT/);
 });
 
 // ---------------------------------------------------------------------------
