@@ -19,7 +19,7 @@ import {
   IrisEndpoint,
   resolveIrisEndpoint,
 } from '@/services/core/IrisEndpoint';
-import type { IrisServerInfo } from '@/types';
+import type { IrisSendHealth, IrisServerInfo } from '@/types';
 import { IrisRequest } from '@/types/models/base';
 import { EventEmitter, EventEmitterOptions } from '@/utils/event-emitter';
 import { Logger } from '@/utils/logger';
@@ -333,6 +333,14 @@ export class Bot {
    */
   getServerInfo(): Promise<IrisServerInfo | null> {
     return this.api.getServerInfo();
+  }
+
+  /**
+   * 보내는 길(텍스트·미디어)의 상태 (Iris-EX `/ex/info` 의 `send`). `degraded` 면 메시지가 방에 나가지 않고 있을 수 있습니다.
+   * upstream Iris·구버전 Iris-EX 면 `{ supported: false, status: 'unknown' }`. 자동으로 부르지 않습니다.
+   */
+  getSendHealth(): Promise<IrisSendHealth> {
+    return this.api.getSendHealth();
   }
 
   /**

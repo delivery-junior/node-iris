@@ -646,6 +646,40 @@ test('ChatContext: 답장 대상 방·스레드를 정하고 API 로 전달한�
   assert.equal(calls[5][1][2], 'media');
 });
 
+test('ChatContext: 답장 옵션(confirm)을 API 로 넘기고 API 의 결과를 돌려준다', async () => {
+  const result = { success: true, confirmed: 'delivered', logId: '1' };
+  const { api, calls } = fakeApi({
+    reply: result,
+    replyMedia: result,
+    replyImageUrls: result,
+    replyImageUrl: result,
+    replyFile: result,
+  });
+  const chat = ChatContext.fromFrame(frame({}), api);
+  const options = { confirm: true, timeoutMs: 1000 };
+  assert.equal(await chat.reply('a', undefined, null, options), result);
+  assert.equal(
+    await chat.replyMedia({ base64: 'x' } as any, undefined, null, options),
+    result
+  );
+  assert.equal(
+    await chat.replyImageUrls(['u'], undefined, null, options),
+    result
+  );
+  assert.equal(await chat.replyImageUrl('u', undefined, null, options), result);
+  assert.equal(
+    await chat.replyFile(
+      { base64: 'x' } as any,
+      'file',
+      undefined,
+      null,
+      options
+    ),
+    result
+  );
+  for (const [, args] of calls) assert.equal(args[args.length - 1], options);
+});
+
 test('ChatContext.fromFrame: v 는 문자열·객체 모두, 깨져 있어도 메시지는 만든다', () => {
   const { api } = fakeApi();
   const s = ChatContext.fromFrame(frame({ v: '{"isMine":true}' }), api);

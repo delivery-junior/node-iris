@@ -12,7 +12,7 @@ export type {
   ScheduledMessage,
   ScheduleTask,
 } from './services/core/BatchScheduler';
-export { IrisAPI, IrisApiError } from './services/core/IrisAPI';
+export { IrisAPI, IrisApiError, IrisReplyError } from './services/core/IrisAPI';
 export type { IrisAPIOptions } from './services/core/IrisAPI';
 export { IrisAuthError } from './services/core/IrisEndpoint';
 export type { IrisEndpointOptions } from './services/core/IrisEndpoint';
@@ -110,11 +110,19 @@ export type {
   IrisNamedImage,
   IrisQueryRequest,
   IrisReaction,
+  IrisReplyConfirmation,
+  IrisReplyOptions,
+  IrisReplyResult,
+  IrisReplyState,
+  IrisReplyStatus,
   IrisRoomInfo,
   IrisRoomLink,
   IrisRoomSummary,
   IrisSearchHit,
   IrisSearchOptions,
+  IrisSendHealth,
+  IrisSendInfo,
+  IrisSendPathInfo,
   IrisServerConfig,
   IrisServerInfo,
   IrisUserProfile,

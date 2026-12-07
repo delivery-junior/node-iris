@@ -7,6 +7,7 @@ import type {
   IrisFileInput,
   IrisFileKind,
   IrisMediaInput,
+  IrisReplyOptions,
 } from '@/types';
 import { idToString, safeJsonParseWithReviver, toSafeId } from '@/utils';
 import { Logger } from '@/utils/logger';
@@ -481,20 +482,36 @@ export class ChatContext {
       : this.room.getIdAsString();
   }
 
+  /**
+   * 텍스트 답장. 이전에는 아무것도 돌려주지 않았고, 이제 `/reply` 응답을 돌려줍니다.
+   * `options.confirm` 을 주면 방에 나간 것을 확인한 결과(`IrisReplyResult`)입니다 (Iris-EX)
+   */
   async reply(
     message: string,
     roomId?: string | number | bigint,
-    threadId?: string | number | bigint | null
-  ): Promise<void> {
-    await this.api.reply(this.targetRoomId(roomId), message, threadId);
+    threadId?: string | number | bigint | null,
+    options?: IrisReplyOptions
+  ): Promise<any> {
+    return this.api.reply(
+      this.targetRoomId(roomId),
+      message,
+      threadId,
+      options
+    );
   }
 
   async replyMedia(
     files: IrisMediaInput | IrisMediaInput[],
     roomId?: string | number | bigint,
-    threadId?: string | number | bigint | null
-  ): Promise<void> {
-    await this.api.replyMedia(this.targetRoomId(roomId), files, threadId);
+    threadId?: string | number | bigint | null,
+    options?: IrisReplyOptions
+  ): Promise<any> {
+    return this.api.replyMedia(
+      this.targetRoomId(roomId),
+      files,
+      threadId,
+      options
+    );
   }
 
   /**
@@ -505,12 +522,14 @@ export class ChatContext {
   async replyImageUrls(
     imageUrls: string[],
     roomId?: string | number | bigint,
-    threadId?: string | number | bigint | null
-  ): Promise<void> {
-    await this.api.replyImageUrls(
+    threadId?: string | number | bigint | null,
+    options?: IrisReplyOptions
+  ): Promise<any> {
+    return this.api.replyImageUrls(
       this.targetRoomId(roomId),
       imageUrls,
-      threadId
+      threadId,
+      options
     );
   }
 
@@ -522,9 +541,15 @@ export class ChatContext {
   async replyImageUrl(
     imageUrl: string,
     roomId?: string | number | bigint,
-    threadId?: string | number | bigint | null
-  ): Promise<void> {
-    await this.api.replyImageUrl(this.targetRoomId(roomId), imageUrl, threadId);
+    threadId?: string | number | bigint | null,
+    options?: IrisReplyOptions
+  ): Promise<any> {
+    return this.api.replyImageUrl(
+      this.targetRoomId(roomId),
+      imageUrl,
+      threadId,
+      options
+    );
   }
 
   /**
@@ -534,9 +559,16 @@ export class ChatContext {
     file: IrisFileInput,
     kind: IrisFileKind = 'media',
     roomId?: string | number | bigint,
-    threadId?: string | number | bigint | null
-  ): Promise<void> {
-    await this.api.replyFile(this.targetRoomId(roomId), file, kind, threadId);
+    threadId?: string | number | bigint | null,
+    options?: IrisReplyOptions
+  ): Promise<any> {
+    return this.api.replyFile(
+      this.targetRoomId(roomId),
+      file,
+      kind,
+      threadId,
+      options
+    );
   }
 
   /**

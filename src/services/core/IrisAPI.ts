@@ -21,11 +21,16 @@ import type {
   IrisMember,
   IrisQueryRequest,
   IrisReaction,
+  IrisReplyOptions,
+  IrisReplyResult,
+  IrisReplyStatus,
   IrisRoomInfo,
   IrisRoomLink,
   IrisRoomSummary,
   IrisSearchHit,
   IrisSearchOptions,
+  IrisSendHealth,
+  IrisSendPathInfo,
   IrisServerConfig,
   IrisServerInfo,
   IrisUserProfile,
@@ -73,6 +78,56 @@ export class IrisApiError extends Error {
     this.endpoint = endpoint;
     this.body = body;
   }
+}
+
+/**
+ * `confirm: true` 로 보낸 답장이 방에 나가지 않았을 때 던지는 예외.
+ * - `failed`: Iris-EX 가 보내다 실패했다고 알림 (`reason` 에 이유)
+ * - `timeout`: 시간 안에 확인되지 않음. **나중에 나갈 수도 있으므로** 그대로 다시 보내면 두 번 갈 수 있습니다.
+ *   `requestId` 로 `getReplyStatus()` 를 다시 조회할 수 있습니다
+ */
+export class IrisReplyError extends Error {
+  public readonly state: 'failed' | 'timeout';
+  /** Iris-EX 가 알려 준 이유 (`error` 필드). 없으면 null */
+  public readonly reason: string | null;
+  /** `/reply` 응답의 `ex_request_id` */
+  public readonly requestId: string;
+  /** 마지막으로 받은 `GET /ex/reply/{id}` 응답 */
+  public readonly replyStatus: IrisReplyStatus | null;
+
+  constructor(
+    state: 'failed' | 'timeout',
+    reason: string | null,
+    requestId: string,
+    replyStatus: IrisReplyStatus | null = null
+  ) {
+    super(
+      `Iris reply ${state === 'failed' ? 'failed' : 'not confirmed (timeout)'}` +
+        `${reason ? `: ${reason}` : ''} (request ${requestId})`
+    );
+    this.name = 'IrisReplyError';
+    this.state = state;
+    this.reason = reason;
+    this.requestId = requestId;
+    this.replyStatus = replyStatus;
+  }
+}
+
+/** `confirm: true` 의 기본 대기 시간 (ms) */
+const DEFAULT_CONFIRM_TIMEOUT_MS = 15000;
+/** 결과 조회 간격 기본값·최솟값 (ms) */
+const DEFAULT_CONFIRM_POLL_MS = 500;
+const MIN_CONFIRM_POLL_MS = 100;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** 유한한 양수면 그 값, 아니면 기본값 */
+function positiveOr(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+    ? value
+    : fallback;
 }
 
 interface RequestOptions {
@@ -319,11 +374,16 @@ export class IrisAPI implements IIrisAPI {
 
   /**
    * 텍스트 답장. `threadId` 를 주면 해당 스레드에 답장합니다.
+   *
+   * Iris 의 응답("Enqueued")은 큐에 넣었다는 뜻일 뿐 방에 나갔다는 뜻이 아닙니다.
+   * `options.confirm: true` 면 Iris-EX 의 `GET /ex/reply/{id}` 로 확인한 결과(`IrisReplyResult`)를 돌려주고,
+   * 실패하면 `IrisReplyError` 를 던집니다. 이미지·파일 답장도 마지막 인자로 같은 옵션을 받습니다.
    */
   async reply(
     roomId: IdLike,
     message: string,
-    threadId?: IdLike | null
+    threadId?: IdLike | null,
+    options?: IrisReplyOptions
   ): Promise<any> {
     try {
       const requestData: Record<string, any> = {
@@ -335,7 +395,8 @@ export class IrisAPI implements IIrisAPI {
         requestData.threadId = idOf(threadId);
       }
 
-      return await this.request('POST', '/reply', { body: requestData });
+      const res = await this.request('POST', '/reply', { body: requestData });
+      return await this.confirmReply(res, options);
     } catch (error) {
       this.logger.error('Reply failed:', error);
       throw error;
@@ -349,7 +410,8 @@ export class IrisAPI implements IIrisAPI {
   async replyMedia(
     roomId: IdLike,
     files: IrisMediaInput | IrisMediaInput[],
-    threadId?: IdLike | null
+    threadId?: IdLike | null,
+    options?: IrisReplyOptions
   ): Promise<any> {
     try {
       const list = Array.isArray(files) ? files : [files];
@@ -391,7 +453,8 @@ export class IrisAPI implements IIrisAPI {
         requestData.threadId = idOf(threadId);
       }
 
-      return await this.request('POST', '/reply', { body: requestData });
+      const res = await this.request('POST', '/reply', { body: requestData });
+      return await this.confirmReply(res, options);
     } catch (error) {
       this.logger.error('Reply media failed:', error);
       throw error;
@@ -405,7 +468,8 @@ export class IrisAPI implements IIrisAPI {
   async replyImageUrls(
     roomId: IdLike,
     imageUrls: string[],
-    threadId?: IdLike | null
+    threadId?: IdLike | null,
+    options?: IrisReplyOptions
   ): Promise<any> {
     try {
       if (imageUrls.length === 0) {
@@ -418,7 +482,7 @@ export class IrisAPI implements IIrisAPI {
         imageUrls.map((url) => this.downloadImage(url))
       );
 
-      const result = await this.replyMedia(roomId, buffers, threadId);
+      const result = await this.replyMedia(roomId, buffers, threadId, options);
       this.logger.debug(
         `Successfully sent ${buffers.length} images to room ${idOf(roomId)}`
       );
@@ -435,9 +499,10 @@ export class IrisAPI implements IIrisAPI {
   async replyImageUrl(
     roomId: IdLike,
     imageUrl: string,
-    threadId?: IdLike | null
+    threadId?: IdLike | null,
+    options?: IrisReplyOptions
   ): Promise<any> {
-    return this.replyImageUrls(roomId, [imageUrl], threadId);
+    return this.replyImageUrls(roomId, [imageUrl], threadId, options);
   }
 
   /**
@@ -448,7 +513,8 @@ export class IrisAPI implements IIrisAPI {
     roomId: IdLike,
     file: IrisFileInput,
     kind: IrisFileKind = 'media',
-    threadId?: IdLike | null
+    threadId?: IdLike | null,
+    options?: IrisReplyOptions
   ): Promise<any> {
     try {
       const b64 = await this.toBase64(file.data);
@@ -464,11 +530,155 @@ export class IrisAPI implements IIrisAPI {
         requestData.threadId = idOf(threadId);
       }
 
-      return await this.request('POST', '/reply', { body: requestData });
+      const res = await this.request('POST', '/reply', { body: requestData });
+      return await this.confirmReply(res, options);
     } catch (error) {
       this.logger.error('Reply file failed:', error);
       throw error;
     }
+  }
+
+  // ---------------------------------------------------------------------
+  // 보낸 결과 확인 (Iris-EX)
+  // ---------------------------------------------------------------------
+
+  /**
+   * `/reply` 응답을 `options.confirm` 에 따라 그대로 돌려주거나, 방에 나갔는지 확인한 결과로 바꿈.
+   * Iris 는 큐에 넣기만 하고 "Enqueued" 로 답하므로, 그 응답만으로는 실제로 나갔는지 알 수 없습니다.
+   */
+  private async confirmReply(
+    res: any,
+    options?: IrisReplyOptions
+  ): Promise<any> {
+    if (!options?.confirm) return res;
+    const base: Record<string, any> =
+      res !== null && typeof res === 'object' ? res : {};
+    const requestId = base.ex_request_id;
+    // upstream Iris·구버전 Iris-EX: 요청 ID 가 없으므로 확인할 수 없음
+    if (typeof requestId !== 'string' || requestId === '') {
+      return { ...base, confirmed: 'unsupported' } as IrisReplyResult;
+    }
+
+    const timeoutMs = positiveOr(options.timeoutMs, DEFAULT_CONFIRM_TIMEOUT_MS);
+    const intervalMs = Math.max(
+      MIN_CONFIRM_POLL_MS,
+      positiveOr(options.pollIntervalMs, DEFAULT_CONFIRM_POLL_MS)
+    );
+    const deadline = Date.now() + timeoutMs;
+
+    let status: IrisReplyStatus | null;
+    for (;;) {
+      await sleep(Math.min(intervalMs, Math.max(0, deadline - Date.now())));
+      status = await this.getReplyStatus(requestId);
+      if (status === null) {
+        // 404: 데몬이 다시 떴거나 기록이 지워져 서버가 이 요청을 모름
+        return { ...base, confirmed: 'unknown' } as IrisReplyResult;
+      }
+      if (status.state !== 'pending' || Date.now() >= deadline) break;
+    }
+
+    switch (status.state) {
+      case 'delivered':
+        return {
+          ...base,
+          confirmed: 'delivered',
+          logId: status.log_id ?? null,
+          replyStatus: status,
+        } as IrisReplyResult;
+      case 'failed':
+        throw new IrisReplyError(
+          'failed',
+          status.error ?? null,
+          requestId,
+          status
+        );
+      case 'pending':
+      case 'timeout': {
+        if (options.throwOnTimeout !== false) {
+          throw new IrisReplyError(
+            'timeout',
+            status.error ??
+              (status.state === 'pending'
+                ? `still pending after ${timeoutMs}ms`
+                : null),
+            requestId,
+            status
+          );
+        }
+        return {
+          ...base,
+          confirmed: 'timeout',
+          replyStatus: status,
+        } as IrisReplyResult;
+      }
+      default:
+        // 이 버전이 모르는 상태
+        return {
+          ...base,
+          confirmed: 'unknown',
+          replyStatus: status,
+        } as IrisReplyResult;
+    }
+  }
+
+  /**
+   * 보낸 결과 조회 (Iris-EX `GET /ex/reply/{id}`). `id` 는 `/reply` 응답의 `ex_request_id`.
+   * 서버가 모르는 ID(404: 잘못된 ID, 결과가 난 지 10분 지남, 데몬이 다시 뜸, upstream Iris)면 null.
+   * `timeout` 은 최종 결과가 아닙니다 — 나중에 나가면 `delivered`(`late: true`)로 바뀝니다.
+   */
+  async getReplyStatus(id: string): Promise<IrisReplyStatus | null> {
+    try {
+      const data = await this.request<any>(
+        'GET',
+        `/ex/reply/${encodeURIComponent(id)}`,
+        { allowUnsuccessful: true }
+      );
+      return data !== null &&
+        typeof data === 'object' &&
+        typeof data.state === 'string'
+        ? (data as IrisReplyStatus)
+        : null;
+    } catch (error) {
+      if (error instanceof IrisApiError && error.status === 404) return null;
+      throw error;
+    }
+  }
+
+  /**
+   * 보내는 길(텍스트·미디어)의 상태 (Iris-EX `/ex/info` 의 `send`).
+   * 확인된 전송 없이 timeout·failed 가 이어지면 `degraded` 입니다 — 프로세스는 살아 있는데
+   * 메시지가 나가지 않는 상태를 잡는 용도. upstream Iris·구버전 Iris-EX 면
+   * `{ supported: false, status: 'unknown' }`. 오류는 `getServerInfo()` 와 같이 던집니다.
+   */
+  async getSendHealth(): Promise<IrisSendHealth> {
+    const info = await this.getServerInfo();
+    const send =
+      info?.send !== null && typeof info?.send === 'object' ? info.send : null;
+    const path = (value: unknown): IrisSendPathInfo | null =>
+      value !== null &&
+      typeof value === 'object' &&
+      typeof (value as IrisSendPathInfo).status === 'string'
+        ? (value as IrisSendPathInfo)
+        : null;
+    const text = path(send?.text);
+    const media = path(send?.media);
+    if (!send || (!text && !media)) {
+      return {
+        supported: false,
+        status: 'unknown',
+        text: null,
+        media: null,
+        send,
+      };
+    }
+    const degraded = [text, media].some((p) => p?.status === 'degraded');
+    return {
+      supported: true,
+      status: degraded ? 'degraded' : 'ok',
+      text,
+      media,
+      send,
+    };
   }
 
   async decrypt(
